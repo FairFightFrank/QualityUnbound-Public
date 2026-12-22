@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModConfig>
+  <Assembly File="%ModDir%/bin/Client/QualityUnbound.dll" Target="Client" IsScript="false" />
+  <Assembly File="%ModDir%/bin/Server/QualityUnbound.dll" Target="Server" IsScript="false" />
+  <Config File="%ModDir%/Config/SettingsShared.xml" Target="Any" />
+</ModConfig>

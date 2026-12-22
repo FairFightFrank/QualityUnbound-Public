@@ -1,0 +1,96 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="English" translatedname="English">
+  <qualityunbound.name>Quality Unbound</qualityunbound.name>
+  <qualityunbound.grade>Quality</qualityunbound.grade>
+  <qualityunbound.effectivelimit>Effective quality is limited by the server's capped mode.</qualityunbound.effectivelimit>
+  <qualityunbound.multiplayerunverified>Multiplayer requires matching builds on the server and every client. The server supplies gameplay settings.</qualityunbound.multiplayerunverified>
+  <Quality_x0020_Unbound.Mode.DisplayName>01 · Quality mode</Quality_x0020_Unbound.Mode.DisplayName>
+  <Quality_x0020_Unbound.Mode.Tooltip>Unlimited keeps increasing; Capped uses Maximum quality. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.Mode.Tooltip>
+  <Quality_x0020_Unbound.Mode.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.Mode.DisplayCategory>
+  <Quality_x0020_Unbound.MaximumQuality.DisplayName>02 · Maximum quality (Capped mode)</Quality_x0020_Unbound.MaximumQuality.DisplayName>
+  <Quality_x0020_Unbound.MaximumQuality.Tooltip>Default Q20. Ignored in Unlimited mode. Saved higher grades are retained. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.MaximumQuality.Tooltip>
+  <Quality_x0020_Unbound.MaximumQuality.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.MaximumQuality.DisplayCategory>
+  <Quality_x0020_Unbound.EnableSkillUncap.DisplayName>03 · Skill gains above 100</Quality_x0020_Unbound.EnableSkillUncap.DisplayName>
+  <Quality_x0020_Unbound.EnableSkillUncap.Tooltip>Allow natural skill gains beyond the vanilla maximum. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.EnableSkillUncap.Tooltip>
+  <Quality_x0020_Unbound.EnableSkillUncap.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.EnableSkillUncap.DisplayCategory>
+  <Quality_x0020_Unbound.EnableExtendedCrafting.DisplayName>04 · Extra crafting quality</Quality_x0020_Unbound.EnableExtendedCrafting.DisplayName>
+  <Quality_x0020_Unbound.EnableExtendedCrafting.Tooltip>Add +1 quality per full 20 relevant skill points over 100, keeping native talents and rolls. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.EnableExtendedCrafting.Tooltip>
+  <Quality_x0020_Unbound.EnableExtendedCrafting.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.EnableExtendedCrafting.DisplayCategory>
+  <Quality_x0020_Unbound.EnableRareLoot.DisplayName>05 · Rare loot quality rolls</Quality_x0020_Unbound.EnableRareLoot.DisplayName>
+  <Quality_x0020_Unbound.EnableRareLoot.Tooltip>Allow rare quality rolls in supported wreck, ruin and hostile-submarine containers. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.EnableRareLoot.Tooltip>
+  <Quality_x0020_Unbound.EnableRareLoot.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.EnableRareLoot.DisplayCategory>
+  <Quality_x0020_Unbound.NewStatPerQuality.DisplayName>06 · Added stat gain per quality</Quality_x0020_Unbound.NewStatPerQuality.DisplayName>
+  <Quality_x0020_Unbound.NewStatPerQuality.Tooltip>0.05 means 5% per quality for added weapon, tool, ammunition and capacity bonuses. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.NewStatPerQuality.Tooltip>
+  <Quality_x0020_Unbound.NewStatPerQuality.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.NewStatPerQuality.DisplayCategory>
+  <Quality_x0020_Unbound.EquipmentPerQuality.DisplayName>07 · Equipment gain per quality</Quality_x0020_Unbound.EquipmentPerQuality.DisplayName>
+  <Quality_x0020_Unbound.EquipmentPerQuality.Tooltip>0.03 means 3% per quality for supported equipment properties. Native quality coefficients stay native. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.EquipmentPerQuality.Tooltip>
+  <Quality_x0020_Unbound.EquipmentPerQuality.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.EquipmentPerQuality.DisplayCategory>
+  <Quality_x0020_Unbound.MedicalPotencyPerQuality.DisplayName>08 · Medicine and poison potency per quality</Quality_x0020_Unbound.MedicalPotencyPerQuality.DisplayName>
+  <Quality_x0020_Unbound.MedicalPotencyPerQuality.Tooltip>0.03 means 3% per quality. Healing and beneficial strength keep growing in Unlimited mode. Tagged poisons deliver stronger doses within native affliction caps. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.MedicalPotencyPerQuality.Tooltip>
+  <Quality_x0020_Unbound.MedicalPotencyPerQuality.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.MedicalPotencyPerQuality.DisplayCategory>
+  <Quality_x0020_Unbound.MedicalDurationPerQuality.DisplayName>09 · Medicine and poison duration per quality</Quality_x0020_Unbound.MedicalDurationPerQuality.DisplayName>
+  <Quality_x0020_Unbound.MedicalDurationPerQuality.Tooltip>0.03 means 3% per quality. Beneficial durations and tagged poison applications last longer; tagged poison effects recover naturally more slowly. Ordinary medicine side effects and antidote effectiveness stay native. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.MedicalDurationPerQuality.Tooltip>
+  <Quality_x0020_Unbound.MedicalDurationPerQuality.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.MedicalDurationPerQuality.DisplayCategory>
+  <Quality_x0020_Unbound.ExperimentalDisableEffectCaps.DisplayName>10 · Remove medicine stacking limits</Quality_x0020_Unbound.ExperimentalDisableEffectCaps.DisplayName>
+  <Quality_x0020_Unbound.ExperimentalDisableEffectCaps.Tooltip>Also remove the quality-scaled ceiling when stacking beneficial afflictions. Potency and duration already grow with quality while this is off. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.ExperimentalDisableEffectCaps.Tooltip>
+  <Quality_x0020_Unbound.ExperimentalDisableEffectCaps.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.ExperimentalDisableEffectCaps.DisplayCategory>
+  <Quality_x0020_Unbound.EnableAdminCommands.DisplayName>11 · Enable playtest commands</Quality_x0020_Unbound.EnableAdminCommands.DisplayName>
+  <Quality_x0020_Unbound.EnableAdminCommands.Tooltip>Enable qu_give and qu_setgrade in the F3 console. qu_status and qu_inspect are always available. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.EnableAdminCommands.Tooltip>
+  <Quality_x0020_Unbound.EnableAdminCommands.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.EnableAdminCommands.DisplayCategory>
+  <Quality_x0020_Unbound.DiagnosticLogging.DisplayName>12 · Diagnostic logging</Quality_x0020_Unbound.DiagnosticLogging.DisplayName>
+  <Quality_x0020_Unbound.DiagnosticLogging.Tooltip>Record startup, quality loading, effects and mod-hook changes in Data/Mods/QualityUnbound/Logs. Keeps three files of at most 1 MiB each per client/server. Off by default. Click Apply to turn logging on or off immediately; no restart needed. Other players' settings cannot enable your logs.</Quality_x0020_Unbound.DiagnosticLogging.Tooltip>
+  <Quality_x0020_Unbound.DiagnosticLogging.DisplayCategory>Quality Unbound · diagnostics (applies immediately)</Quality_x0020_Unbound.DiagnosticLogging.DisplayCategory>
+  <qualityunbound.legendary>Legendary quality</qualityunbound.legendary>
+  <qualityunbound.legendaryplus>Legendary +[bonus] quality</qualityunbound.legendaryplus>
+  <qualityunbound.cappedbonuses>Bonuses capped at [quality]</qualityunbound.cappedbonuses>
+  <qualityunbound.stat.poisonpotency>Poison Dose (native affliction caps)</qualityunbound.stat.poisonpotency>
+  <qualityunbound.stat.poisonduration>Poison Duration and Natural Persistence</qualityunbound.stat.poisonduration>
+  <qualityunbound.stat.medicinepotency>Medicine Potency</qualityunbound.stat.medicinepotency>
+  <qualityunbound.stat.medicineduration>Beneficial Effect Duration</qualityunbound.stat.medicineduration>
+  <qualityunbound.stat.ammodamage>Ammunition Damage</qualityunbound.stat.ammodamage>
+  <qualityunbound.stat.weaponspread>Weapon Spread</qualityunbound.stat.weaponspread>
+  <qualityunbound.stat.toolreach>Tool Reach</qualityunbound.stat.toolreach>
+  <qualityunbound.stat.batterycapacity>Battery Capacity</qualityunbound.stat.batterycapacity>
+  <qualityunbound.stat.poweroutput>Power Output</qualityunbound.stat.poweroutput>
+  <qualityunbound.stat.poweruse>Power Consumption</qualityunbound.stat.poweruse>
+  <qualityunbound.stat.engineforce>Engine Force</qualityunbound.stat.engineforce>
+  <qualityunbound.stat.pumpflow>Pump Flow</qualityunbound.stat.pumpflow>
+  <qualityunbound.stat.fabricationspeed>Fabrication Speed</qualityunbound.stat.fabricationspeed>
+  <qualityunbound.stat.deconstructionspeed>Deconstruction Speed</qualityunbound.stat.deconstructionspeed>
+  <qualityunbound.stat.sonarrange>Sonar Range</qualityunbound.stat.sonarrange>
+  <qualityunbound.stat.lightrange>Light Range</qualityunbound.stat.lightrange>
+  <qualityunbound.stat.oxygenoutput>Oxygen Output</qualityunbound.stat.oxygenoutput>
+  <qualityunbound.stat.fueluse>Fuel Consumption</qualityunbound.stat.fueluse>
+  <qualityunbound.stat.deterioration>Deterioration Rate</qualityunbound.stat.deterioration>
+  <qualityunbound.stat.pressureprotection>Pressure Protection</qualityunbound.stat.pressureprotection>
+  <Quality_x0020_Unbound.FoodPotencyPerQuality.DisplayName>13 · Food potency per quality</Quality_x0020_Unbound.FoodPotencyPerQuality.DisplayName>
+  <Quality_x0020_Unbound.FoodPotencyPerQuality.Tooltip>0.03 means 3% per quality for cooked-food nourishment and beneficial effects. Eating time and harmful side effects stay native. Click Apply, then restart Barotrauma.</Quality_x0020_Unbound.FoodPotencyPerQuality.Tooltip>
+  <Quality_x0020_Unbound.FoodPotencyPerQuality.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.FoodPotencyPerQuality.DisplayCategory>
+  <Quality_x0020_Unbound.FoodDurationPerQuality.DisplayName>14 · Food duration per quality</Quality_x0020_Unbound.FoodDurationPerQuality.DisplayName>
+  <Quality_x0020_Unbound.FoodDurationPerQuality.Tooltip>0.03 means 3% per quality for cooked-food buff persistence. Eating and nourishment delivery time stay native. Click Apply, then restart Barotrauma.</Quality_x0020_Unbound.FoodDurationPerQuality.Tooltip>
+  <Quality_x0020_Unbound.FoodDurationPerQuality.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.FoodDurationPerQuality.DisplayCategory>
+  <qualityunbound.stat.foodpotency>Food Potency</qualityunbound.stat.foodpotency>
+  <qualityunbound.stat.foodduration>Food Buff Duration</qualityunbound.stat.foodduration>
+  <entityname.qualityunbound_upgradekit>Machinery Upgrade Kit</entityname.qualityunbound_upgradekit>
+  <entitydescription.qualityunbound_upgradekit>Equip in both hands, aim at nearby installed machinery, then press Use. Raises the machine to this kit's effective quality. Consumed only when quality increases. Damage and charge percentages are preserved.</entitydescription.qualityunbound_upgradekit>
+  <qualityunbound.upgrade.preview>Installs Q[quality] on lower-quality machinery.</qualityunbound.upgrade.preview>
+  <qualityunbound.upgrade.zero>Q0 cannot improve machinery. Craft at higher skill or with quality talents.</qualityunbound.upgrade.zero>
+  <qualityunbound.upgrade.success>[item] upgraded to Q[quality].</qualityunbound.upgrade.success>
+  <qualityunbound.upgrade.holdkit>Equip one upgrade kit in both hands. Unequip it first if needed.</qualityunbound.upgrade.holdkit>
+  <qualityunbound.upgrade.aim>Aim at the machine, then press Use.</qualityunbound.upgrade.aim>
+  <qualityunbound.upgrade.notarget>Aim at a nearby machine, then press Use.</qualityunbound.upgrade.notarget>
+  <qualityunbound.upgrade.unsupported>This item is not supported installed machinery.</qualityunbound.upgrade.unsupported>
+  <qualityunbound.upgrade.outofreach>Move closer to the machine.</qualityunbound.upgrade.outofreach>
+  <qualityunbound.upgrade.noimprovement>The kit must have higher quality than the machine.</qualityunbound.upgrade.noimprovement>
+  <qualityunbound.upgrade.spent>This upgrade kit has already been used.</qualityunbound.upgrade.spent>
+  <qualityunbound.upgrade.unavailable>Quality upgrades are currently unavailable.</qualityunbound.upgrade.unavailable>
+  <qualityunbound.machine.cap>Effective quality: +[quality] (capped)</qualityunbound.machine.cap>
+  <qualityunbound.vendor.title>Ship upgrades</qualityunbound.vendor.title>
+  <qualityunbound.vendor.detail>Ship upgrades (before quality)</qualityunbound.vendor.detail>
+  <qualityunbound.vendor.level>[name]  Lv [level]</qualityunbound.vendor.level>
+  <qualityunbound.machine.condition>Condition: [current] / [maximum] ([percent]%)</qualityunbound.machine.condition>
+  <qualityunbound.machine.apply>Upgrade to +[quality]: [InputType.Aim] + [InputType.Use]</qualityunbound.machine.apply>
+  <Quality_x0020_Unbound.MachineryDisplay.DisplayName>Machinery quality display</Quality_x0020_Unbound.MachineryDisplay.DisplayName>
+  <Quality_x0020_Unbound.MachineryDisplay.Description>Show quality levels and base-to-effective machinery stats in floating labels, an electrician-goggle panel, or both. Goggles must be worn. Applies immediately and remains your local display preference.</Quality_x0020_Unbound.MachineryDisplay.Description>
+  <Quality_x0020_Unbound.MachineryDisplay.DisplayCategory>Quality Unbound · display</Quality_x0020_Unbound.MachineryDisplay.DisplayCategory>
+</infotexts>

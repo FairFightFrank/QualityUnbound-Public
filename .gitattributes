@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.cs text eol=lf
+# Preserve the exact game content bytes used by the published package.
+*.xml -text whitespace=cr-at-eol
+*.ps1 text eol=lf
+LICENSE -text

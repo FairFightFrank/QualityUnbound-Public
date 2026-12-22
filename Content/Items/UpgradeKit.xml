@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <Item name="" identifier="qualityunbound_upgradekit" category="Equipment" tags="smallitem,tool,qualityunbound_upgradekit" maxstacksize="8" maxstacksizecharacterinventory="1" MaxStackSizeHoldableOrWearableInventory="1" cargocontaineridentifier="metalcrate" scale="0.35" impactsoundtag="impact_metal_light" RequireAimToUse="true" spritecolor="255,198,108,255" inventoryiconcolor="255,198,108,255">
+    <Fabricate suitablefabricators="fabricator" requiredtime="30">
+      <RequiredSkill identifier="mechanical" level="40" />
+      <RequiredSkill identifier="electrical" level="40" />
+      <RequiredItem identifier="steel" amount="2" />
+      <RequiredItem identifier="copper" amount="2" />
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <Deconstruct time="15">
+      <Item identifier="steel" />
+      <Item identifier="copper" />
+    </Deconstruct>
+    <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="640,256,64,64" origin="0.5,0.6" />
+    <Sprite texture="Content/Items/Tools/tools.png" sourcerect="314,1,94,74" origin="0.5,0.5" depth="0.6" />
+    <Body width="90" height="60" density="20" />
+    <Holdable slots="Any,RightHand+LeftHand" controlpose="true" aimpos="45,10" handle1="-20,18" handle2="20,18" holdangle="0" canbeselected="false" msg="ItemMsgPickUpSelect" characterusable="true" />
+    <Quality />
+  </Item>
+</Items>

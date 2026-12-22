@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Configuration>
+  <Settings>
+    <Setting Name="Mode" Type="listString" Value="Unlimited" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None">
+      <Values>
+        <Value Value="Unlimited" />
+        <Value Value="Capped" />
+      </Values>
+    </Setting>
+    <Setting Name="MaximumQuality" Type="int" Value="20" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="MachineryDisplay" Type="listString" Value="Floating labels" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None">
+      <Values>
+        <Value Value="Floating labels" />
+        <Value Value="Electrician goggles" />
+        <Value Value="Both" />
+      </Values>
+    </Setting>
+    <Setting Name="EnableSkillUncap" Type="bool" Value="true" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="EnableExtendedCrafting" Type="bool" Value="true" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="EnableRareLoot" Type="bool" Value="true" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="NewStatPerQuality" Type="float" Value="0.05" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="EquipmentPerQuality" Type="float" Value="0.03" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="MedicalPotencyPerQuality" Type="float" Value="0.03" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="MedicalDurationPerQuality" Type="float" Value="0.03" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="ExperimentalDisableEffectCaps" Type="bool" Value="false" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="EnableAdminCommands" Type="bool" Value="false" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="DiagnosticLogging" Type="bool" Value="false" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting ShowInMenus="true" NetSync="None" Value="0.03" AllowChangesWhileExecuting="true" Name="FoodPotencyPerQuality" Type="float" />
+    <Setting ShowInMenus="true" NetSync="None" Value="0.03" AllowChangesWhileExecuting="true" Name="FoodDurationPerQuality" Type="float" />
+  </Settings>
+</Configuration>
