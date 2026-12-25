@@ -22,7 +22,7 @@ namespace QualityUnbound
     {
         const string Channel="qualityunbound.sync.v1";
         const int Protocol=1, BatchSize=40, MaxBindings=16000;
-        internal const string Build="0.2.27";
+        internal const string Build="0.2.28";
         internal sealed class Packet
         {
             public string Kind{get;set;} public int Version{get;set;}=Protocol;

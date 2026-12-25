@@ -585,6 +585,33 @@ public static partial class NativeTests
     }
 #endif
 
+    static void CheckMenuRateEffects()
+    {
+        var gun=Item("<Item identifier='qu_rate_gun' tags='weapon'><RangedWeapon/><Quality><QualityStat stattype='FirepowerMultiplier' value='0.1'/></Quality></Item>");
+        var machine=Item("<Item identifier='qu_rate_engine'><Engine/></Item>");
+        var drive=Bare<Engine>();Set(drive,"item",machine);machine.Components.Add(drive);drive.MaxForce=150;
+        var med=StatusEffect.Load(new ContentXElement(null,XElement.Parse("<StatusEffect type='OnUse' target='UseTarget' duration='10'/>")),"rate medicine");
+        med.ReduceAffliction.Add(("qu_damage".ToIdentifier(),10));
+        var meal=Item("<Item identifier='qu_rate_meal' tags='fooditem,mixedfooditem' useinhealthinterface='true'><Holdable/></Item>");
+        var food=StatusEffect.Load(new ContentXElement(null,XElement.Parse("<StatusEffect type='OnUse' target='UseTarget' duration='5'/>")),"rate food");
+        food.Afflictions.Add(Affliction("qu_rate_buff",true,6));
+        foreach(var (q,factor) in new[]{(0,1f),(20,1.2f),(100,2f)})
+        {
+            gun.Quality=q;machine.Quality=q;meal.Quality=q;
+            Near(gun.GetQualityModifier(Quality.StatType.FiringRateMultiplier),factor-1,"Saved 1% added firing rate Q"+q);
+            Near(gun.GetQualityModifier(Quality.StatType.FirepowerMultiplier),.1f*q,"Saved rate leaves native firepower unchanged Q"+q);
+            Near(drive.MaxForce,150*factor,"Saved 1% equipment thrust Q"+q);
+            if(q==0)continue;
+            var dose=MedicalEffects.Prepare(med,q);
+            Near(dose.ReduceAffliction[0].ReduceAmount,10*factor,"Saved 1% medicine healing Q"+q);
+            var timer=new DurationListElement(dose,null,Array.Empty<ISerializableEntity>(),dose.Duration,null);
+            Near(timer.Timer,10*factor,"Saved 1% medicine duration Q"+q);
+            var serving=(StatusEffect)AccessTools.Method(typeof(MedicalEffects),"GetDose").Invoke(null,new object[]{food,meal});
+            Near(serving.Afflictions.Single().Strength,6*factor,"Saved 1% food strength Q"+q);
+            Near(BuffEffects.Get(serving.Afflictions.Single()).Duration,factor,"Saved 1% food persistence Q"+q);
+        }
+    }
+
     static void MenuSettings()
     {
         string package=Environment.GetEnvironmentVariable("QU_TEST_PACKAGE");
@@ -597,7 +624,7 @@ public static partial class NativeTests
             {
                 "bool"=>new Barotrauma.LuaCs.Data.SettingEntry<bool>.Factory().CreateInstance(info,null),
                 "int"=>new Barotrauma.LuaCs.Data.SettingEntry<int>.Factory().CreateInstance(info,null),
-                "float"=>new Barotrauma.LuaCs.Data.SettingEntry<float>.Factory().CreateInstance(info,null),
+                "string"=>new Barotrauma.LuaCs.Data.SettingEntry<string>.Factory().CreateInstance(info,null),
                 "listString"=>new Barotrauma.LuaCs.Data.SettingList<string>.LFactory().CreateInstance(info,null),
                 _=>throw new Exception("Unsupported settings fixture: "+info.DataType)
             };
@@ -605,6 +632,9 @@ public static partial class NativeTests
         }
         Check(entries.Count==15,"All 15 shipped menu controls instantiate through native LuaCs setting factories");
         string path=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"qu-settings-"+Guid.NewGuid().ToString("N")+".json");
+        var rates=entries.Keys.Where(k=>k.EndsWith("PerQuality",StringComparison.Ordinal)).ToArray();
+        Check(rates.Length==6&&rates.All(k=>entries[k] is Barotrauma.LuaCs.Data.SettingEntry<string>),
+            "All six rates use the LuaCs text editor instead of its single-decimal float widget");
         var original=new Settings{EnableAdminCommands=true,MaximumQuality=27,ExcludedIdentifiers=new[]{"customingredient"}};
         Settings Read()=>System.Text.Json.JsonSerializer.Deserialize<Settings>(System.IO.File.ReadAllText(path));
         Barotrauma.LuaCs.Data.ISettingBase<T> Entry<T>(string name) where T:IEquatable<T>,IConvertible=>(Barotrauma.LuaCs.Data.ISettingBase<T>)entries[name];
@@ -616,6 +646,8 @@ public static partial class NativeTests
             using(var menu=QualityUnbound.SettingsMenu.Open(name=>entries[name],original,path,_=>{}))
             {
                 Check(Entry<bool>("EnableAdminCommands").Value&&Entry<int>("MaximumQuality").Value==27,"Existing JSON playtest preferences initialize menu without resetting them");
+                foreach(string name in rates)
+                    Check(entries[name].GetStringValue()==(name=="NewStatPerQuality"?"0.05":"0.03"),name+" opens at full default precision");
                 foreach(string display in new[]{"Electrician goggles","Both","Floating labels"})
                 {
                     Check(Entry<string>("MachineryDisplay").TrySetValue(display),"Native display selector accepts "+display);
@@ -623,11 +655,11 @@ public static partial class NativeTests
                 }
                 Check(!Entry<string>("MachineryDisplay").TrySetValue("invalid"),"Native display selector refuses unknown mode");
                 Entry<string>("Mode").TrySetValue("Capped");Entry<int>("MaximumQuality").TrySetValue(7);
-                Entry<float>("MedicalDurationPerQuality").TrySetValue(.08f);
-                Entry<float>("FoodPotencyPerQuality").TrySetValue(.04f);Entry<float>("FoodDurationPerQuality").TrySetValue(.06f);
+                entries["MedicalDurationPerQuality"].TrySetSerializedValue("0.08");
+                entries["FoodPotencyPerQuality"].TrySetSerializedValue("0.04");entries["FoodDurationPerQuality"].TrySetSerializedValue("0.06");
                 Check(Read().FoodPotencyPerQuality==.04f&&Read().FoodDurationPerQuality==.06f&&Read().MedicalPotencyPerQuality==.03f,"Food settings persist independently of medicine");
-                Entry<float>("FoodDurationPerQuality").TrySetValue(-.01f);
-                Check(Read().FoodDurationPerQuality==.06f&&Entry<float>("FoodDurationPerQuality").Value==.06f,"Negative food coefficient rejected without changing saved settings");
+                entries["FoodDurationPerQuality"].TrySetSerializedValue("-0.01");
+                Check(Read().FoodDurationPerQuality==.06f&&entries["FoodDurationPerQuality"].GetStringValue()=="0.06","Negative food coefficient rejected without changing saved settings");
                 Check(Read().Mode=="Capped"&&Read().MaximumQuality==7&&Read().MedicalDurationPerQuality==.08f,"Native menu changes persist together to configuration");
                 Check(Read().ExcludedIdentifiers.SequenceEqual(original.ExcludedIdentifiers),"Menu edits retain JSON-only item exclusions");
                 Entry<bool>("DiagnosticLogging").TrySetValue(true);
@@ -642,18 +674,38 @@ public static partial class NativeTests
                 Check(GradeStore.Stored(item)==100,"Reloaded cap retains saved full Q100 grade");
                 Entry<int>("MaximumQuality").TrySetValue(-1);
                 Check(Entry<int>("MaximumQuality").Value==7&&Read().MaximumQuality==7,"Invalid negative cap rolls back in both menu and saved config");
-                Entry<float>("MedicalDurationPerQuality").TrySetValue(float.NaN);
-                Check(Entry<float>("MedicalDurationPerQuality").Value==.08f&&Read().MedicalDurationPerQuality==.08f,"Nonfinite coefficient rolls back without corrupting config");
+                var duration=entries["MedicalDurationPerQuality"];
+                foreach(string bad in new[]{"","NaN","Infinity","1e99","-0.01","0.0.1","1,2.3","abc"})
+                {
+                    duration.TrySetSerializedValue(bad);
+                    Check(duration.GetStringValue()=="0.08"&&Read().MedicalDurationPerQuality==.08f,
+                        "Invalid rate rolls back without corrupting config ["+bad+"]");
+                }
+                duration.TrySetSerializedValue("0");
+                Check(Read().MedicalDurationPerQuality==0,"Deliberate zero is saved");
+                duration.TrySetSerializedValue("0,005");
+                Check(Read().MedicalDurationPerQuality==.005f,"Decimal comma saves half a percent");
+                foreach(string name in rates)
+                    Check(entries[name].TrySetSerializedValue("0.01")&&entries[name].GetStringValue()=="0.01",name+" accepts a 1% rate");
+                Entry<string>("Mode").TrySetValue("Unlimited");
+                Check(Read().ExcludedIdentifiers.SequenceEqual(original.ExcludedIdentifiers),"Applying rates preserves unrelated settings");
             }
             string saved=System.IO.File.ReadAllText(path);
             Entry<int>("MaximumQuality").TrySetValue(44);
             Check(System.IO.File.ReadAllText(path)==saved,"Plugin disposal removes menu callbacks");
+            foreach(string name in rates)entries[name].TrySetSerializedValue("0");
             using(var reopened=QualityUnbound.SettingsMenu.Open(name=>entries[name],Read(),path,_=>{}))
+            {
                 Check(Entry<int>("MaximumQuality").Value==7,"Fresh plugin load restores persisted preferences over stale UI values");
+                foreach(string name in rates)
+                    Check(entries[name].GetStringValue()=="0.01",name+" restores 0.01 from numeric JSON over stale zero");
+                QualityPlugin.Config=Read();GradeStore.ClearRules();
+                CheckMenuRateEffects();
+            }
         }
         finally
         {
-            QualityPlugin.Config=new Settings();GradeStore.ClearRules();
+            MedicalEffects.Clear();QualityPlugin.Config=new Settings();GradeStore.ClearRules();
             foreach(var entry in entries.Values)entry.Dispose();
             System.IO.File.Delete(path);System.IO.File.Delete(path+".tmp");
         }

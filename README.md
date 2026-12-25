@@ -2,7 +2,7 @@
 
 Quality Unbound is a Barotrauma mod that extends crafting and loot beyond Masterwork. A Q4 item is **Legendary**. A Q5 item is **Legendary +1**. Hover over an item to compare its base and effective stats, then hold Shift for more detail.
 
-**Version 0.2.27 · Multiplayer testing in progress.** This repository contains the C# source, game content definitions, build scripts and automated tests. See [Building and testing](BUILDING.md) for a local build.
+**Version 0.2.28 · Multiplayer testing in progress.** This repository contains the C# source, game content definitions, build scripts and automated tests. See [Building and testing](BUILDING.md) for a local build.
 
 ## Getting started
 
@@ -26,6 +26,8 @@ Skills can advance past 100. Eligible crafts earn one extra quality level for ev
 | Submarine machinery | Power generation, battery capacity, grid tolerance, fabrication speed and turret performance. |
 
 Raw materials and crafting-only ingredients stay ungraded. Standard components on modded items can benefit automatically. Custom scripted effects may require specific support.
+
+Enter per-quality rates as decimals. Both `0.01` and `0,01` mean 1% per level. At Q20 that gives a 20% bonus. Apply changes and restart Barotrauma to use the new rates. Existing settings and native item coefficients are preserved.
 
 ## Upgrading a submarine
 

@@ -18,14 +18,14 @@
     <Setting Name="EnableSkillUncap" Type="bool" Value="true" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
     <Setting Name="EnableExtendedCrafting" Type="bool" Value="true" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
     <Setting Name="EnableRareLoot" Type="bool" Value="true" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
-    <Setting Name="NewStatPerQuality" Type="float" Value="0.05" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
-    <Setting Name="EquipmentPerQuality" Type="float" Value="0.03" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
-    <Setting Name="MedicalPotencyPerQuality" Type="float" Value="0.03" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
-    <Setting Name="MedicalDurationPerQuality" Type="float" Value="0.03" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="NewStatPerQuality" Type="string" Value="0.05" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="EquipmentPerQuality" Type="string" Value="0.03" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="MedicalPotencyPerQuality" Type="string" Value="0.03" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="MedicalDurationPerQuality" Type="string" Value="0.03" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
     <Setting Name="ExperimentalDisableEffectCaps" Type="bool" Value="false" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
     <Setting Name="EnableAdminCommands" Type="bool" Value="false" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
     <Setting Name="DiagnosticLogging" Type="bool" Value="false" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
-    <Setting ShowInMenus="true" NetSync="None" Value="0.03" AllowChangesWhileExecuting="true" Name="FoodPotencyPerQuality" Type="float" />
-    <Setting ShowInMenus="true" NetSync="None" Value="0.03" AllowChangesWhileExecuting="true" Name="FoodDurationPerQuality" Type="float" />
+    <Setting ShowInMenus="true" NetSync="None" Value="0.03" AllowChangesWhileExecuting="true" Name="FoodPotencyPerQuality" Type="string" />
+    <Setting ShowInMenus="true" NetSync="None" Value="0.03" AllowChangesWhileExecuting="true" Name="FoodDurationPerQuality" Type="string" />
   </Settings>
 </Configuration>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using Barotrauma;
@@ -32,18 +33,32 @@ namespace QualityUnbound
                 menu.Bind(lookup,"ExperimentalDisableEffectCaps",s=>s.ExperimentalDisableEffectCaps,(s,v)=>s.ExperimentalDisableEffectCaps=v);
                 menu.Bind(lookup,"EnableAdminCommands",s=>s.EnableAdminCommands,(s,v)=>s.EnableAdminCommands=v);
                 menu.Bind(lookup,"DiagnosticLogging",s=>s.DiagnosticLogging,(s,v)=>s.DiagnosticLogging=v);
-                menu.Bind(lookup,"NewStatPerQuality",s=>s.NewStatPerQuality,(s,v)=>s.NewStatPerQuality=v);
-                menu.Bind(lookup,"MedicalPotencyPerQuality",s=>s.MedicalPotencyPerQuality,(s,v)=>s.MedicalPotencyPerQuality=v);
-                menu.Bind(lookup,"MedicalDurationPerQuality",s=>s.MedicalDurationPerQuality,(s,v)=>s.MedicalDurationPerQuality=v);
-                menu.Bind(lookup,"FoodPotencyPerQuality",s=>s.FoodPotencyPerQuality,(s,v)=>s.FoodPotencyPerQuality=v);
-                menu.Bind(lookup,"FoodDurationPerQuality",s=>s.FoodDurationPerQuality,(s,v)=>s.FoodDurationPerQuality=v);
-                menu.Bind(lookup,"EquipmentPerQuality",s=>s.EquipmentPerQuality,(s,v)=>s.EquipmentPerQuality=v);
+                menu.BindRate(lookup,"NewStatPerQuality",s=>s.NewStatPerQuality,(s,v)=>s.NewStatPerQuality=v);
+                menu.BindRate(lookup,"MedicalPotencyPerQuality",s=>s.MedicalPotencyPerQuality,(s,v)=>s.MedicalPotencyPerQuality=v);
+                menu.BindRate(lookup,"MedicalDurationPerQuality",s=>s.MedicalDurationPerQuality,(s,v)=>s.MedicalDurationPerQuality=v);
+                menu.BindRate(lookup,"FoodPotencyPerQuality",s=>s.FoodPotencyPerQuality,(s,v)=>s.FoodPotencyPerQuality=v);
+                menu.BindRate(lookup,"FoodDurationPerQuality",s=>s.FoodDurationPerQuality,(s,v)=>s.FoodDurationPerQuality=v);
+                menu.BindRate(lookup,"EquipmentPerQuality",s=>s.EquipmentPerQuality,(s,v)=>s.EquipmentPerQuality=v);
                 return menu;
             }
             catch { menu.Dispose(); throw; }
         }
 
         static Settings Clone(Settings source)=>JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(source));
+
+        // LuaCs float controls display one decimal place. Use its text editor only
+        // for rates, keeping the original numeric JSON and multiplayer settings.
+        void BindRate(Func<string,ISettingBase> lookup,string name,Func<Settings,float> read,Action<Settings,float> write)
+        {
+            Bind<string>(lookup,name,s=>read(s).ToString("R",CultureInfo.InvariantCulture),(s,text)=>
+            {
+                // Accept either decimal separator, never thousands separators.
+                if(!float.TryParse(text?.Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out float rate)
+                    || !float.IsFinite(rate) || rate<0)
+                    throw new FormatException("Enter a nonnegative rate such as 0.01 for 1% per quality.");
+                write(s,rate);
+            });
+        }
 
         void Bind<T>(Func<string,ISettingBase> lookup,string name,Func<Settings,T> read,Action<Settings,T> write)
             where T:IEquatable<T>,IConvertible

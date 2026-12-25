@@ -24,7 +24,7 @@ These tests exercise game methods with synthetic fixtures. A connected multiplay
 pwsh -NoProfile -File tools/package.ps1
 ```
 
-This rebuilds the production DLLs and creates `artifacts/QualityUnbound-0.2.27.zip`. For another build, pass a fresh output directory with `-OutputRoot`. The archive contains only the runtime XML files, the two DLLs and the license.
+This rebuilds the production DLLs and creates `artifacts/QualityUnbound-0.2.28.zip`. For another build, pass a fresh output directory with `-OutputRoot`. The archive contains only the runtime XML files, the two DLLs and the license.
 
 To test locally, close the game and extract the package into a separate test installation's `LocalMods` folder. Check that `LocalMods/QualityUnbound/filelist.xml` exists. Keep an existing publishing folder and its Workshop ID separate. Enable just one copy of Quality Unbound alongside LuaCs.
 
