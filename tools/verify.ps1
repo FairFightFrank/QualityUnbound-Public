@@ -27,3 +27,4 @@ Invoke-ModCheck build -Package
 foreach ($target in 'Client','Server') {
     Invoke-ModCheck test-production -Target $target
 }
+Invoke-ModCheck test-sync

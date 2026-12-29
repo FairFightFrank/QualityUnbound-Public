@@ -22,7 +22,7 @@ namespace QualityUnbound
     {
         const string Channel="qualityunbound.sync.v1";
         const int Protocol=1, BatchSize=40, MaxBindings=16000;
-        internal const string Build="0.2.28";
+        internal const string Build="0.2.29";
         internal sealed class Packet
         {
             public string Kind{get;set;} public int Version{get;set;}=Protocol;
@@ -47,11 +47,74 @@ namespace QualityUnbound
         sealed class Binding { internal Entity Entity; internal string Nonce,Life; internal int Revision=-1; internal bool HasBuffs; internal Record Last; }
         sealed class Peer
         {
-            internal string Session;internal bool Ready;internal double Seen=Now;
+            internal string Session;internal bool Ready,Rejected;internal double Seen=Now;
             internal readonly Dictionary<ushort,Binding> Items=new Dictionary<ushort,Binding>();
             internal readonly Dictionary<ushort,Binding> Characters=new Dictionary<ushort,Binding>();
         }
-        static bool running,clientReady,applying;
+        static bool running,clientReady,applying,confirmed;
+        // Only fixed local messages go into F3. Never display arbitrary peer text,
+        // network identifiers, player names, exception details or full settings.
+        const string DifferentBuild="Quality Unbound builds differ. Install the same package on server and client.";
+        const string DifferentRules="Quality Unbound server settings did not match.";
+        const string NoHello="Timed out waiting for the client's first message. Check LuaCs, C# and Quality Unbound on that client.";
+        const string NoAck="Timed out waiting for the client to confirm the server rules.";
+        const string BadSession="Invalid Quality Unbound session. Reconnect.";
+        const string BadRules="Invalid server rules. Check the host's Quality Unbound settings.";
+        const string BadPacket="Malformed sync message. Check both mod versions and the F3 log.";
+        const string BadVersion="Incompatible sync protocol. Update Quality Unbound on both ends.";
+        internal static string BuildId=>hash?.Length>=8 ? hash.Substring(0,8) : "unavailable";
+        static double started,lastTick,lastIssueAt;
+        static int attempts;
+        static string lastIssue;
+        static string Ago(double since)=>((int)Math.Max(0,Now-since))+"s";
+        static void Issue(string reason)
+        {
+            lastIssue=reason;lastIssueAt=Now;
+            Diagnostics.Event("sync-issue",reason,true);
+        }
+        static string KnownReason(string reason)=>reason switch
+        {
+            DifferentBuild or DifferentRules or NoHello or NoAck or BadSession or BadVersion => reason,
+            _ => "Server rejected sync. Check the server console."
+        };
+        internal static string Describe()
+        {
+            var current=GameMain.NetworkMember;
+            if(current==null)return "Offline / single-player. No server sync needed."+
+                (lastIssue==null?"":" Previous connection: "+lastIssue);
+            if(!running)return "Network service stopped. Check the first Quality Unbound error in F3.";
+            if(!ReferenceEquals(current,member))return "Waiting for the first network update. If this persists, check LuaCs and the F3 log.";
+            string progress;
+            if(current.IsServer)
+            {
+                int ready=0,hello=0,ack=0,rejected=0;
+                var clients=current.ConnectedClients;
+                foreach(var client in clients)
+                {
+                    if(!peers.TryGetValue(client,out var peer))hello++;
+                    else if(peer.Rejected)rejected++;
+                    else if(peer.Session==null)hello++;
+                    else if(!peer.Ready)ack++;
+                    else ready++;
+                }
+                progress=$"Server: {ready}/{clients.Count} clients ready.";
+                if(clients.Count==0)progress+=" No clients connected.";
+                if(rejected>0)progress+=$" Rejected: {rejected}.";
+                if(hello>0)progress+=$" Waiting for first message from {hello}. Check client mods and C#.";
+                if(ack>0)progress+=$" Waiting for {ack} to confirm server rules.";
+            }
+            else if(clientReady)
+            {
+                progress=confirmed?"Server confirmed the rules.":"Rules verified locally. Confirmation sent, awaiting server receipt.";
+                progress+=$" Items {localItems.Values.Count(b=>b.Revision>=0)}/{localItems.Count}, characters {localCharacters.Values.Count(b=>b.Revision>=0)}/{localCharacters.Count} updated.";
+            }
+            else if(attempts==0)progress="Waiting to send the first request.";
+            else progress=$"Waiting for server rules ({Ago(started)}, request attempts: {attempts})."+
+                (Now-started<6 || lastIssue!=null?"":" No reply. Check the host has LuaCs, C# and the same Quality Unbound build enabled.");
+            if(lastIssue!=null)progress+=$" Last issue ({Ago(lastIssueAt)} ago): {lastIssue}";
+            if(Now-lastTick>5)progress+=$" No network update for {Ago(lastTick)}. Check for loading or a stalled update loop.";
+            return progress;
+        }
         static Settings localSettings;
         internal static Settings LocalSettings=>localSettings??QualityPlugin.Config;
         static NetworkMember member;static object level;static string epoch,session,hash,rules,digest;
@@ -63,7 +126,7 @@ namespace QualityUnbound
         static ConditionalWeakTable<Entity,Revision> revisions=new ConditionalWeakTable<Entity,Revision>();
         static INetworkingService Network=>LuaCsSetup.Instance.NetworkingService;
         static double Now=Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency;
-        internal static bool Ready=>running&&(GameMain.NetworkMember?.IsServer==true||clientReady);
+        internal static bool Ready=>running&&(GameMain.NetworkMember?.IsServer==true||(clientReady&&ReferenceEquals(member,GameMain.NetworkMember)));
         internal static bool HasGrade(Item item)=>clientReady&&localItems.TryGetValue(item.ID,out var b)&&ReferenceEquals(b.Entity,item)&&b.Revision>=0;
         internal static void Start(Harmony h,string packageDir)
         {
@@ -120,22 +183,37 @@ namespace QualityUnbound
             try
             {
                 string json=message.ReadString();if(json.Length>60000)throw new InvalidDataException("Oversized quality message.");
-                var p=JsonSerializer.Deserialize<Packet>(json);if(!Valid(p))throw new InvalidDataException("Invalid quality protocol message.");
+                var p=JsonSerializer.Deserialize<Packet>(json);
+                if(p!=null && p.Version!=Protocol){Issue(BadVersion);return;}
+                if(!Valid(p)){Issue(BadPacket);return;}
                 if(GameMain.NetworkMember?.IsServer==true){if(client!=null)ServerReceive(p,client);}else ClientReceive(p);
             }
-            catch(Exception ex){Diagnostics.Error("sync receive",ex);LuaCsLogger.Log("[Quality Unbound sync] Rejected message: "+ex.Message);}
+            catch(Exception ex)
+            {
+                Issue(ex is JsonException or InvalidDataException ? BadPacket : "Sync receive failed. Check F3 or enable diagnostic logging.");
+                Diagnostics.Error("sync receive",ex);LuaCsLogger.Log("[Quality Unbound sync] Rejected message: "+ex.Message);
+            }
         }
         static void ServerReceive(Packet p,Client client)
         {
             if(!peers.TryGetValue(client,out var peer)){peer=new Peer();peers[client]=peer;}
             if(p.Kind=="hello")
             {
-                if(p.BuildHash!=hash||p.Session?.Length!=32){Reject(client,"Quality Unbound builds differ. Install the same package on server and client.");return;}
-                peer.Session=p.Session;peer.Ready=false;peer.Items.Clear();peer.Characters.Clear();peer.Seen=Now;
-                Send(new Packet{Kind="config",BuildHash=hash,Rules=rules,Digest=digest},client);return;
+                if(p.Session?.Length!=32){Reject(client,BadSession);return;}
+                // A rejected first hello must still identify the requesting session.
+                if(p.BuildHash!=hash){Reject(client,DifferentBuild,p.Session);return;}
+                peer.Session=p.Session;peer.Rejected=false;
+                SendRules(client,peer);return;
             }
-            if(p.Session!=peer.Session||p.Epoch!=epoch)return;
-            if(p.Kind=="ack"){peer.Ready=p.Digest==digest;if(!peer.Ready)Reject(client,"Quality Unbound server settings did not match.");return;}
+            if(peer.Rejected||peer.Session==null||p.Session!=peer.Session||p.Epoch!=epoch)return;
+            if(p.Kind=="ack")
+            {
+                peer.Ready=p.Digest==digest;
+                if(!peer.Ready){Reject(client,DifferentRules);return;}
+                // An informational receipt. Existing grade and gameplay gates stay unchanged.
+                Send(new Packet{Kind="ready",Digest=digest},client);
+                return;
+            }
             if(p.Kind!="bind"||!peer.Ready)return; // Clients never submit grades or buff state.
             var response=new Packet{Kind="state"};
             foreach(var r in p.Records)
@@ -150,18 +228,40 @@ namespace QualityUnbound
         }
         static void ClientReceive(Packet p)
         {
-            if(GameMain.NetworkMember?.IsClient!=true||p.Session!=session)return;
-            if(p.Kind=="error"){clientReady=false;LuaCsLogger.Log("[Quality Unbound] "+p.Error);return;}
+            if(GameMain.NetworkMember?.IsClient!=true||session==null||p.Session!=session)return;
+            if(p.Kind=="error")
+            {
+                clientReady=confirmed=false;Issue(KnownReason(p.Error));
+                LuaCsLogger.Log("[Quality Unbound] "+lastIssue);return;
+            }
             if(p.Kind=="config")
             {
-                if(p.BuildHash!=hash||p.Rules==null||p.Rules.Length>12000||Hash(p.Rules)!=p.Digest)throw new InvalidDataException("Unverified server build/settings.");
-                var settings=JsonSerializer.Deserialize<Settings>(p.Rules)??throw new InvalidDataException("Empty server rules.");settings.Validate();
-                QualityPlugin.Config=settings;GradeStore.ClearRules();epoch=p.Epoch;clientReady=true;localItems.Clear();localCharacters.Clear();requests.Clear();
+                clientReady=confirmed=false;
+                if(p.BuildHash!=hash){Issue(DifferentBuild);return;}
+                if(p.Epoch?.Length!=32){Issue(BadSession);return;}
+                if(p.Rules==null||p.Rules.Length>12000){Issue(BadRules);return;}
+                if(Hash(p.Rules)!=p.Digest){Issue(DifferentRules);return;}
+                Settings settings;
+                try
+                {
+                    settings=JsonSerializer.Deserialize<Settings>(p.Rules)??throw new JsonException();
+                    settings.Validate();
+                }
+                catch(Exception ex) when(ex is ArgumentException or JsonException)
+                { Issue(BadRules);Diagnostics.Error("sync settings",ex);return; }
+                QualityPlugin.Config=settings;GradeStore.ClearRules();epoch=p.Epoch;digest=p.Digest;
+                localItems.Clear();localCharacters.Clear();requests.Clear();
                 Diagnostics.Event("sync-config","accepted server gameplay rules; local diagnostic option unchanged; "+JsonSerializer.Serialize(settings));
                 Send(new Packet{Kind="ack",Digest=p.Digest});
+                clientReady=true;lastIssue=null;
                 foreach(var item in Item.ItemList.ToArray())Queue(item);
                 foreach(var character in Character.CharacterList.ToArray())Queue(character);
                 LuaCsLogger.Log("[Quality Unbound] Server rules verified; synchronizing extended items and medicines.");return;
+            }
+            if(p.Kind=="ready")
+            {
+                if(clientReady && p.Epoch==epoch && p.Digest==digest)confirmed=true;
+                return;
             }
             if(!clientReady||p.Kind!="state"||p.Epoch!=epoch)return;
             foreach(var r in p.Records)
@@ -263,9 +363,22 @@ namespace QualityUnbound
             LuaCsLogger.Log("[Quality Unbound] Waiting for matching client builds and server-settings acknowledgement before starting.");
             __result=(T)Enum.ToObject(typeof(T),4);return false;
         }
-        static void Reject(Client client,string reason)
+        static void SendRules(Client client,Peer peer)
         {
-            Send(new Packet{Kind="error",Error=reason},client);
+            peer.Ready=false;peer.Items.Clear();peer.Characters.Clear();peer.Seen=Now;
+            Send(new Packet{Kind="config",BuildHash=hash,Rules=rules,Digest=digest},client);
+        }
+        static void Reject(Client client,string reason,string replySession=null)
+        {
+            Issue(reason);
+            var peer=peers[client];
+            peer.Ready=false;peer.Rejected=true;
+            try
+            {
+                if(replySession!=null || peer.Session!=null)
+                    Send(new Packet{Kind="error",Error=reason,Session=replySession??peer.Session},client);
+            }
+            catch(Exception ex){Diagnostics.Error("sync rejection delivery",ex);}
             AccessTools.Method(GameMain.NetworkMember.GetType(),"KickClient",new[]{typeof(Client),typeof(string),typeof(bool)})?.Invoke(GameMain.NetworkMember,new object[]{client,reason,false});
         }
         static void Tick()
@@ -274,24 +387,40 @@ namespace QualityUnbound
             try
             {
                 var current=GameMain.NetworkMember;
-                if(!ReferenceEquals(member,current)){Reset();member=current;session=Guid.NewGuid().ToString("N");epoch=Guid.NewGuid().ToString("N");rules=JsonSerializer.Serialize(QualityPlugin.Config);digest=Hash(rules);}
+                lastTick=Now;
+                if(!ReferenceEquals(member,current))
+                {
+                    if(current==null && member?.IsClient==true && attempts>0 && !confirmed && lastIssue==null)
+                        Issue(clientReady ? "Disconnected before the server confirmed the rules." : "Disconnected before receiving valid server rules.");
+                    Reset();member=current;
+                    if(current==null)return;
+                    lastIssue=null;started=Now;
+                    session=Guid.NewGuid().ToString("N");epoch=Guid.NewGuid().ToString("N");
+                    rules=JsonSerializer.Serialize(QualityPlugin.Config);digest=Hash(rules);
+                }
                 if(current==null)return;
                 if(current.IsClient)
                 {
-                    if(!clientReady){if(Now>=nextHello){Send(new Packet{Kind="hello",BuildHash=hash});nextHello=Now+3;}return;}
+                    if(!clientReady)
+                    {
+                        if(Now>=nextHello){nextHello=Now+3;attempts++;Send(new Packet{Kind="hello",BuildHash=hash});}
+                        return;
+                    }
                     foreach(var c in Character.CharacterList.ToArray())Queue(c);
                     for(int n=0;n<4&&requests.Count>0;n++){var p=new Packet{Kind="bind"};while(requests.Count>0&&p.Records.Count<BatchSize)p.Records.Add(requests.Dequeue());Send(p);}return;
                 }
                 if(!ReferenceEquals(level,Level.Loaded))
                 {
                     level=Level.Loaded;epoch=Guid.NewGuid().ToString("N");
-                    foreach(var pair in peers){pair.Value.Ready=false;pair.Value.Items.Clear();pair.Value.Characters.Clear();Send(new Packet{Kind="config",BuildHash=hash,Rules=rules,Digest=digest},pair.Key);}
+                    foreach(var pair in peers)
+                        if(!pair.Value.Rejected && pair.Value.Session!=null && current.ConnectedClients.Contains(pair.Key))SendRules(pair.Key,pair.Value);
                 }
                 foreach(var disconnected in peers.Keys.Where(c=>!current.ConnectedClients.Contains(c)).ToArray())peers.Remove(disconnected);
                 foreach(var client in current.ConnectedClients.ToArray())
                 {
                     if(!peers.TryGetValue(client,out var peer)){peers[client]=new Peer();continue;}
-                    if(!peer.Ready){if(Now-peer.Seen>30)Reject(client,"Quality Unbound requires the same C# mod build on every client.");continue;}
+                    if(peer.Rejected)continue;
+                    if(!peer.Ready){if(Now-peer.Seen>30)Reject(client,peer.Session==null?NoHello:NoAck);continue;}
                     var pending=new List<Record>();
                     foreach(var item in dirty)if(!item.Removed&&peer.Items.TryGetValue(item.ID,out var binding)&&ReferenceEquals(item,binding.Entity))pending.Add(ItemRecord(item,binding));
                     foreach(var pair in peer.Characters.ToArray())
@@ -303,9 +432,21 @@ namespace QualityUnbound
                 }
                 dirty.Clear();
             }
-            catch(Exception ex){Diagnostics.Error("sync tick",ex);LuaCsLogger.Log("[Quality Unbound sync] "+ex.Message);}
+            catch(Exception ex)
+            {
+                Issue(member?.IsClient==true && !clientReady
+                    ? "Could not request server rules. Check LuaCs and the first error in F3."
+                    : "Sync update failed. Check F3 or enable diagnostic logging.");
+                Diagnostics.Error("sync tick",ex);LuaCsLogger.Log("[Quality Unbound sync] "+ex.Message);
+            }
         }
-        static void Reset(){if(localSettings!=null){QualityPlugin.Config=localSettings;GradeStore.ClearRules();}clientReady=false;peers.Clear();localItems.Clear();localCharacters.Clear();requests.Clear();dirty.Clear();revisions=new ConditionalWeakTable<Entity,Revision>();level=null;nextHello=0;}
-        internal static void Stop(){running=false;Reset();member=null;}
+        static void Reset()
+        {
+            if(localSettings!=null){QualityPlugin.Config=localSettings;GradeStore.ClearRules();}
+            attempts=0;clientReady=confirmed=false;
+            peers.Clear();localItems.Clear();localCharacters.Clear();requests.Clear();dirty.Clear();
+            revisions=new ConditionalWeakTable<Entity,Revision>();level=null;nextHello=0;
+        }
+        internal static void Stop(){running=false;Reset();member=null;session=null;lastIssue=null;nextTick=0;}
     }
 }

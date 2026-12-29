@@ -2,7 +2,7 @@
 
 Quality Unbound is a Barotrauma mod that extends crafting and loot beyond Masterwork. A Q4 item is **Legendary**. A Q5 item is **Legendary +1**. Hover over an item to compare its base and effective stats, then hold Shift for more detail.
 
-**Version 0.2.28 · Multiplayer testing in progress.** This repository contains the C# source, game content definitions, build scripts and automated tests. See [Building and testing](BUILDING.md) for a local build.
+**Version 0.2.29 · Multiplayer testing in progress.** This repository contains the C# source, game content definitions, build scripts and automated tests. See [Building and testing](BUILDING.md) for a local build.
 
 ## Getting started
 
@@ -37,7 +37,15 @@ Choose floating labels, electrician's goggles or both to see condition, quality 
 
 ## Testing and troubleshooting
 
-Use a disposable Sandbox round first. For multiplayer, the server and all clients should run the same release with LuaCs and C# enabled. Open F3 and enter `qu_status`. Check for `active=True` and, once connected, `syncReady=True`. The server supplies gameplay settings.
+Use a disposable Sandbox round first. The host and all players need matching builds with LuaCs and C# enabled. The server supplies the gameplay settings.
+
+Open F3 and run `qu_status`. In 0.2.29 anyone can check their local client, including the host, without admin permissions or playtest commands. Run the command directly in the dedicated server console to see how many clients are ready.
+
+- Compare the eight characters after `Sync` on both ends. Different IDs mean the builds differ.
+- If the client reports no reply, check that the server loaded LuaCs and Quality Unbound. The message alone cannot identify why the server is silent.
+- `syncReady=True` describes local readiness. Look for `Server confirmed the rules` to verify that the server received the client's confirmation. The item and character counts show how many tracked objects received updates.
+
+A new round now gives clients a fresh confirmation timeout. If synchronization fails, include the status lines from both ends in your report.
 
 For single-player tests, turn on **Enable playtest commands**, apply and restart. Type `qu_give revo` and press Tab to complete the item identifier. Then enter a grade, for example `qu_give revolver 20`. Playtest commands default to off.
 

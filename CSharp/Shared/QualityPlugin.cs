@@ -88,6 +88,10 @@ namespace QualityUnbound
             ClassThiefCompatibility.Install(h);
 #if CLIENT
             QualityPresentation.Install(h);
+            // F3 checks the local allow-list separately from the relay flag.
+            // This hook never runs on the server or grants console permissions.
+            Patch(h,AccessTools.Method(typeof(DebugConsole),"IsCommandPermitted",new[]{typeof(Identifier),typeof(Barotrauma.Networking.GameClient)}),
+                null,nameof(LocalStatusAllowed));
 #endif
         }
         internal static void Patch(Harmony h,MethodBase target,string prefix=null,string postfix=null)
@@ -200,16 +204,40 @@ namespace QualityUnbound
             text+=EquipmentEffects.Describe(item);
             return text;
         }
+#if CLIENT
+        static DebugConsole.Command localStatus;
+        static void LocalStatusAllowed(Identifier __0,ref bool __result)
+        {
+            if(__result || !Active || localStatus==null || __0!="qu_status")return;
+            // Only allow our own read-only handler. Fail closed on a name collision.
+            bool ours=false;
+            foreach(var candidate in DebugConsole.Commands)
+            {
+                if(!candidate.Names.Contains(__0))continue;
+                if(!ReferenceEquals(candidate,localStatus))return;
+                ours=true;
+            }
+            __result=ours;
+        }
+#endif
         void RegisterCommands()
         {
-            AddCommand("qu_status","qu_status: show the loaded build and rules",args=>
+            var status=AddCommand("qu_status","qu_status: show local activation and multiplayer sync details",args=>
             {
                 Diagnostics.Poll(true);
-                DebugConsole.NewMessage("Quality Unbound "+SyncService.Build+"; active="+Enabled+"; mode="+Config.Mode+
-                    "; cap="+Config.MaximumQuality+"; skill uncap="+Config.EnableSkillUncap+"; test commands="+Config.EnableAdminCommands+"; Class Thief adapter="+(ClassThiefCompatibility.AdaptedLoads>0?"loaded":"not loaded")+
-                    "; diagnostics="+Diagnostics.Status+"; "+Diagnostics.State()+
+                DebugConsole.NewMessage("Quality Unbound "+SyncService.Build+"; active="+Enabled+"; "+Diagnostics.State(),Color.LightGreen);
+                string statusLine=SyncService.Describe();
+                DebugConsole.NewMessage("Sync ["+SyncService.BuildId+"]: "+statusLine,Color.LightGreen);
+                Diagnostics.Event("sync-status",statusLine,true);
+                DebugConsole.NewMessage("Rules: skill uncap="+Config.EnableSkillUncap+
+                    "; test commands="+Config.EnableAdminCommands+"; Class Thief adapter="+(ClassThiefCompatibility.AdaptedLoads>0?"loaded":"not loaded")+
+                    "; diagnostics="+(Diagnostics.Enabled?"on":Diagnostics.Status)+
                     ". Options: Settings > Mod Gameplay Settings. Diagnostics apply immediately; other changes need a restart.",Color.LightGreen);
             });
+#if CLIENT
+            status.RelayToServer=false;
+            localStatus=status;
+#endif
             if(Config.EnableAdminCommands)AddCommand("qu_give","qu_give <prefab> <Q> [character ID]: create a playtest item",args=>
             {
                 if(!Enabled||!Authority)throw new InvalidOperationException("Only the local/server authority can create items.");
@@ -244,10 +272,10 @@ namespace QualityUnbound
                 DebugConsole.NewMessage(Describe(item),Color.LightGreen);
             });
         }
-        void AddCommand(string name,string help,Action<string[]> action,Func<string[][]> getValidArgs=null)
+        DebugConsole.Command AddCommand(string name,string help,Action<string[]> action,Func<string[][]> getValidArgs=null)
         {
             var command=new DebugConsole.Command(name,help,args=>{try{action(args);}catch(Exception ex){Diagnostics.Error("command "+name,ex);DebugConsole.NewMessage("[Quality Unbound] "+ex.Message,Color.Orange);}},getValidArgs);
-            commands.Add(command);DebugConsole.Commands.Add(command);
+            commands.Add(command);DebugConsole.Commands.Add(command);return command;
         }
         public void Dispose()
         {
@@ -265,6 +293,9 @@ namespace QualityUnbound
             MoonSharp.Interpreter.UserData.UnregisterType(typeof(QualityTooltipApi));
             settingsMenu?.Dispose();settingsMenu=null;
             harmony?.UnpatchSelf();harmony=null;
+#if CLIENT
+            if(commands.Contains(localStatus))localStatus=null;
+#endif
             foreach(var command in commands)DebugConsole.Commands.Remove(command);
             commands.Clear();SyncService.Stop();GradeStore.Clear();AmmoEffects.Clear();MedicalEffects.Clear();EquipmentEffects.Clear();ProstheticEffects.Clear();LootGeneration.Clear();FreeholderCompatibility.Clear();ClassThiefCompatibility.Clear();FoodOutposts.Clear();
             UpgradeKits.Clear();Diagnostics.Stop();
