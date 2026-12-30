@@ -32,7 +32,8 @@ try {
             }
         }
     }
-    $null=Wait-Job -Job $jobs -Timeout 90
+    # Allow slow machines to finish the real 30-second peer timeout and repeated updates.
+    $null=Wait-Job -Job $jobs -Timeout 150
     foreach($job in $jobs){Receive-Job -Job $job -ErrorAction Continue}
     if(@($jobs | Where-Object State -ne 'Completed').Count){throw "Two-process sync test failed. See $folder"}
     "Both shipped DLLs passed using native game messages and a simulated transport. Reports in $folder"

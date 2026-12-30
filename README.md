@@ -2,13 +2,20 @@
 
 Quality Unbound is a Barotrauma mod that extends crafting and loot beyond Masterwork. A Q4 item is **Legendary**. A Q5 item is **Legendary +1**. Hover over an item to compare its base and effective stats, then hold Shift for more detail.
 
-**Version 0.2.30 · Multiplayer testing in progress.** This repository contains the C# source, game content definitions, build scripts and automated tests. See [Building and testing](BUILDING.md) for a local build.
+**Version 0.2.31 · Multiplayer testing in progress.** This repository contains the C# source, game content definitions, build scripts and automated tests. See [Building and testing](BUILDING.md) for a local build.
 
 ## Getting started
 
 1. Install [LuaCsForBarotrauma](https://steamcommunity.com/sharedfiles/filedetails/?id=2559634234). Choose either the [Quality Unbound Workshop subscription](https://steamcommunity.com/sharedfiles/filedetails/?id=3858636870) or a local build.
 2. Under **Mods → Installed Mods**, enable LuaCs and one copy of Quality Unbound. Disable Extra Quality & Mob Tiers to avoid overlapping quality systems.
 3. Apply changes, review the game's C# approval prompt and restart. Open **Settings → Mod Gameplay Settings → Quality Unbound** to adjust the rules.
+
+## Changes in 0.2.31
+
+- Fixed a multiplayer sync timer that could leave items showing Masterwork when the server had already applied a higher grade.
+- Newly crafted items and equipment upgrades now refresh the tooltip while you hover. Reconnecting restores current grades and remaining medicine effects.
+- Fixed poison updates when no other medicine is active. The server stops sending effect updates after the last effect expires.
+- Update the host and all players together. If items stop syncing for more than six seconds, `qu_status` reports the stall.
 
 ## Changes in 0.2.30
 
@@ -49,13 +56,13 @@ Choose floating labels, electrician's goggles or both to see condition, quality 
 
 Use a disposable Sandbox round first. The host and all players need matching builds with LuaCs and C# enabled. The server supplies the gameplay settings.
 
-Open F3 and run `qu_status`. In 0.2.29 anyone can check their local client, including the host, without admin permissions or playtest commands. Run the command directly in the dedicated server console to see how many clients are ready.
+Open F3 and run `qu_status`. Anyone can check their local client, including the host, without admin permissions or playtest commands. Run the command directly in the dedicated server console to see how many clients are ready.
 
 - Compare the eight characters after `Sync` on both ends. Different IDs mean the builds differ.
 - If the client reports no reply, check that the server loaded LuaCs and Quality Unbound. The message alone cannot identify why the server is silent.
 - `syncReady=True` describes local readiness. Look for `Server confirmed the rules` to verify that the server received the client's confirmation. The item and character counts show how many tracked objects received updates.
 
-A new round now gives clients a fresh confirmation timeout. If synchronization fails, include the status lines from both ends in your report.
+Each new round gives clients a fresh confirmation timeout. If synchronization fails, include the status lines from both ends in your report.
 
 For single-player tests, turn on **Enable playtest commands**, apply and restart. Type `qu_give revo` and press Tab to complete the item identifier. Then enter a grade, for example `qu_give revolver 20`. Playtest commands default to off.
 

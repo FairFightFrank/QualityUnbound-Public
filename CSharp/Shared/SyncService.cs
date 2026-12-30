@@ -22,7 +22,7 @@ namespace QualityUnbound
     {
         const string Channel="qualityunbound.sync.v1";
         const int Protocol=1, BatchSize=40, MaxBindings=16000;
-        internal const string Build="0.2.30";
+        internal const string Build="0.2.31";
         internal sealed class Packet
         {
             public string Kind{get;set;} public int Version{get;set;}=Protocol;
@@ -44,7 +44,7 @@ namespace QualityUnbound
             public float Strength{get;set;} public float Potency{get;set;} public float DurationFactor{get;set;} public float Remaining{get;set;}
         }
         sealed class Revision { internal readonly string Life=Guid.NewGuid().ToString("N"); internal int Number; }
-        sealed class Binding { internal Entity Entity; internal string Nonce,Life; internal int Revision=-1; internal bool HasBuffs; internal Record Last; }
+        sealed class Binding { internal Entity Entity; internal string Nonce,Life; internal int Revision=-1; internal bool HasBuffs; internal Record Last; internal double QueuedAt; }
         sealed class Peer
         {
             internal string Session;internal bool Ready,Rejected;internal double Seen=Now;
@@ -63,7 +63,7 @@ namespace QualityUnbound
         const string BadPacket="Malformed sync message. Check both mod versions and the F3 log.";
         const string BadVersion="Incompatible sync protocol. Update Quality Unbound on both ends.";
         internal static string BuildId=>hash?.Length>=8 ? hash.Substring(0,8) : "unavailable";
-        static double started,lastTick,lastIssueAt;
+        static double started,lastTick,lastIssueAt,lastItemProgress;
         static int attempts;
         static string lastIssue;
         static string Ago(double since)=>((int)Math.Max(0,Now-since))+"s";
@@ -106,7 +106,13 @@ namespace QualityUnbound
             else if(clientReady)
             {
                 progress=confirmed?"Server confirmed the rules.":"Rules verified locally. Confirmation sent, awaiting server receipt.";
-                progress+=$" Items {localItems.Values.Count(b=>b.Revision>=0)}/{localItems.Count}, characters {localCharacters.Values.Count(b=>b.Revision>=0)}/{localCharacters.Count} updated.";
+                int received=localItems.Values.Count(b=>b.Revision>=0);
+                progress+=$" Items {received}/{localItems.Count}, characters {localCharacters.Values.Count(b=>b.Revision>=0)}/{localCharacters.Count} updated.";
+                if(received<localItems.Count)
+                {
+                    double since=Math.Max(lastItemProgress,localItems.Values.Where(b=>b.Revision<0).Min(b=>b.QueuedAt));
+                    if(Now-since>6)progress+=$" Item sync stalled for {Ago(since)}. Pending items may show vanilla quality. Check both F3 logs.";
+                }
             }
             else if(attempts==0)progress="Waiting to send the first request.";
             else progress=$"Waiting for server rules ({Ago(started)}, request attempts: {attempts})."+
@@ -125,7 +131,8 @@ namespace QualityUnbound
         static readonly Queue<Record> requests=new Queue<Record>();
         static ConditionalWeakTable<Entity,Revision> revisions=new ConditionalWeakTable<Entity,Revision>();
         static INetworkingService Network=>LuaCsSetup.Instance.NetworkingService;
-        static double Now=Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency;
+        // Read the monotonic clock on every check, including after a reconnect.
+        static double Now=>Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency;
         internal static bool Ready=>running&&(GameMain.NetworkMember?.IsServer==true||(clientReady&&ReferenceEquals(member,GameMain.NetworkMember)));
         internal static bool HasGrade(Item item)=>clientReady&&localItems.TryGetValue(item.ID,out var b)&&ReferenceEquals(b.Entity,item)&&b.Revision>=0;
         internal static void Start(Harmony h,string packageDir)
@@ -221,7 +228,7 @@ namespace QualityUnbound
                 var entity=Entity.FindEntityByID(r.Id);
                 if(r.Kind=="item"&&entity is Item item&&item.Prefab.Identifier.ToString()==r.Prefab&&GradeStore.Rule(item).Eligible&&peer.Items.Count<MaxBindings)
                 {var b=new Binding{Entity=item,Nonce=r.Nonce};peer.Items[r.Id]=b;response.Records.Add(ItemRecord(item,b));}
-                else if(r.Kind=="character"&&entity is Character character&&character.SpeciesName.ToString()==r.Prefab&&peer.Characters.Count<2048)
+                else if(r.Kind=="character"&&entity is Character character&&character.CharacterHealth!=null&&character.SpeciesName.ToString()==r.Prefab&&peer.Characters.Count<2048)
                 {var b=new Binding{Entity=character,Nonce=r.Nonce};peer.Characters[r.Id]=b;response.Records.Add(CharacterRecord(character,b));}
             }
             if(response.Records.Count>0)Send(response,client);
@@ -268,8 +275,13 @@ namespace QualityUnbound
             {
                 var map=r.Kind=="item"?localItems:localCharacters;
                 if(!map.TryGetValue(r.Id,out var b)||!AcceptRecord(r,b.Nonce,b.Life,b.Revision)||b.Entity.Removed||!ReferenceEquals(Entity.FindEntityByID(r.Id),b.Entity))continue;
+                if(b.Entity is Item item)
+                {
+                    ApplyItem(item,r);
+                    if(b.Revision<0)lastItemProgress=Now;
+                }
+                else if(b.Entity is Character character)ApplyCharacter(character,r);
                 b.Life=r.Life;b.Revision=r.Revision;b.Last=r;
-                if(b.Entity is Item item)ApplyItem(item,r);else if(b.Entity is Character character)ApplyCharacter(character,r);
             }
         }
         internal static bool AcceptRecord(Record row,string nonce,string life,int revision)
@@ -283,6 +295,10 @@ namespace QualityUnbound
                 var native=item.GetComponent<Barotrauma.Items.Components.Quality>();if(native!=null)native.QualityLevel=Rules.Project(GradeStore.Effective(item));
                 item.RecalculateConditionValues();item.Condition=Rules.Finite((double)item.MaxCondition*Math.Clamp(r.Condition/100f,0,1));
                 EquipmentEffects.RefreshBattery(item,r.Charge);
+#if CLIENT
+                // A hovered slot normally refreshes only for condition or Shift changes.
+                if(Inventory.SelectedSlot is { } slot && ReferenceEquals(slot.Item,item))slot.ForceTooltipRefresh=true;
+#endif
                 (item.GetRootInventoryOwner() as Character)?.OnWearablesChanged();
             }
             finally{applying=false;}
@@ -338,9 +354,9 @@ namespace QualityUnbound
             if(!clientReady||entity.Removed||requests.Count>=MaxBindings)return;
             string kind,prefab;Dictionary<ushort,Binding> map;
             if(entity is Item item){if(!GradeStore.Rule(item).Eligible)return;kind="item";prefab=item.Prefab.Identifier.ToString();map=localItems;}
-            else if(entity is Character character){kind="character";prefab=character.SpeciesName.ToString();map=localCharacters;}else return;
+            else if(entity is Character character&&character.CharacterHealth!=null){kind="character";prefab=character.SpeciesName.ToString();map=localCharacters;}else return;
             if(map.TryGetValue(entity.ID,out var existing)&&ReferenceEquals(existing.Entity,entity))return;
-            var b=new Binding{Entity=entity,Nonce=Guid.NewGuid().ToString("N")};map[entity.ID]=b;
+            var b=new Binding{Entity=entity,Nonce=Guid.NewGuid().ToString("N"),QueuedAt=Now};map[entity.ID]=b;
             requests.Enqueue(new Record{Kind=kind,Id=entity.ID,Prefab=prefab,Nonce=b.Nonce});
         }
         static void ItemCreated(Item __instance){if(!QualityPlugin.Authority)Queue(__instance);}
@@ -426,7 +442,10 @@ namespace QualityUnbound
                     foreach(var pair in peer.Characters.ToArray())
                     {
                         var c=pair.Value.Entity as Character;if(c==null||c.Removed){peer.Characters.Remove(pair.Key);continue;}
-                        if(pair.Value.HasBuffs||BuffEffects.Entries(c.CharacterHealth).Any(e=>BuffEffects.Get(e.Affliction)!=null))pending.Add(CharacterRecord(c,pair.Value));
+                        // Send one final empty record on expiry, including for poison-only doses.
+                        if(c.CharacterHealth!=null && (pair.Value.HasBuffs || BuffEffects.Entries(c.CharacterHealth).Any(e=>
+                            e.Affliction.Strength>0 && (BuffEffects.Get(e.Affliction)!=null || PoisonEffects.Get(e.Affliction)!=null))))
+                            pending.Add(CharacterRecord(c,pair.Value));
                     }
                     for(int offset=0;offset<pending.Count;offset+=BatchSize)Send(new Packet{Kind="state",Records=pending.Skip(offset).Take(BatchSize).ToList()},client);
                 }
