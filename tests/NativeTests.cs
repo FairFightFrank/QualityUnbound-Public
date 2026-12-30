@@ -340,7 +340,7 @@ public static partial class NativeTests
         Results.Clear();QualityPlugin.Config=new Settings();PureRules();NetworkProtocol();
         PowerTests.WarmMachineryConsumers();
         var harmony=new Harmony("qualityunbound.tests.runtime");
-        try{QualityPlugin.Install(harmony);QualityPlugin.Active=true;MenuSettings();DiagnosticLogging(harmony);Results.AddRange(PowerTests.Run(typeof(QualityPlugin).Assembly));Results.AddRange(GenericHookTests.Run(typeof(QualityPlugin).Assembly));Results.AddRange(UpgradeKitTests.Run(typeof(QualityPlugin).Assembly,Environment.GetEnvironmentVariable("QU_TEST_PACKAGE")??Environment.CurrentDirectory));NativeQuality();ExplosiveFuses();ConditionPolicy();Ammo();Medicine();Poisons();Skills();Cybernetics();Foods();
+        try{QualityPlugin.Install(harmony);QualityPlugin.Active=true;PackageIdentity();MenuSettings();DiagnosticLogging(harmony);Results.AddRange(PowerTests.Run(typeof(QualityPlugin).Assembly));Results.AddRange(GenericHookTests.Run(typeof(QualityPlugin).Assembly));Results.AddRange(UpgradeKitTests.Run(typeof(QualityPlugin).Assembly,Environment.GetEnvironmentVariable("QU_TEST_PACKAGE")??Environment.CurrentDirectory));NativeQuality();ExplosiveFuses();ConditionPolicy();Ammo();Medicine();Poisons();Skills();Cybernetics();Foods();
 #if CLIENT
             Presentation();DetailedTooltipEffects();
 #endif
@@ -380,6 +380,8 @@ public static partial class NativeTests
             var capped=(StatusEffect)AccessTools.Method(typeof(MedicalEffects),"GetDose").Invoke(null,new object[]{source,food});Near(capped.Afflictions[0].Strength,18,"Capped food uses Q20 settings");
             Near(FoodEffects.ChefQuality(2100),20,"NPC chef respects capped mode");QualityPlugin.Config.Mode="Unlimited";
             Near(FoodEffects.ChefQuality(0),0,"Unskilled chef Q0");Near(FoodEffects.ChefQuality(50),1,"Farming50 native quality tier");Near(FoodEffects.ChefQuality(75),2,"Farming75 native quality tier");Near(FoodEffects.ChefQuality(500),22,"Farming500 extends quality past masterwork");
+            Near(FoodEffects.ChefQuality(3000),147,"Farming3000 cooking quality");
+            Near(FoodEffects.ChefQuality(1000000),49997,"Farming1000000 cooking quality");
             var stock=new FoodOutposts.Stock();stock.Add(0,2);stock.Add(100,5);stock.Fit(5);Near(stock.Whole().GetValueOrDefault(100),5,"Offscreen consumption uses ordinary meals first");stock.Fit(3.5);Near(stock.Whole().GetValueOrDefault(100),3,"Fractional outpost resources retain whole graded portions");stock.Add(20,2);Near(stock.Whole().GetValueOrDefault(20),2,"Distinct NPC batches retain distinct grades");
         }
         finally{QualityPlugin.Config=original;MedicalEffects.Clear();GradeStore.ClearRules();}
@@ -630,7 +632,7 @@ public static partial class NativeTests
             };
             entries.Add(info.InternalName,setting);
         }
-        Check(entries.Count==15,"All 15 shipped menu controls instantiate through native LuaCs setting factories");
+        Check(entries.Count==16,"All 16 shipped menu controls instantiate through native LuaCs setting factories");
         string path=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"qu-settings-"+Guid.NewGuid().ToString("N")+".json");
         var rates=entries.Keys.Where(k=>k.EndsWith("PerQuality",StringComparison.Ordinal)).ToArray();
         Check(rates.Length==6&&rates.All(k=>entries[k] is Barotrauma.LuaCs.Data.SettingEntry<string>),
@@ -646,6 +648,12 @@ public static partial class NativeTests
             using(var menu=QualityUnbound.SettingsMenu.Open(name=>entries[name],original,path,_=>{}))
             {
                 Check(Entry<bool>("EnableAdminCommands").Value&&Entry<int>("MaximumQuality").Value==27,"Existing JSON playtest preferences initialize menu without resetting them");
+                var limit=Entry<int>("OutpostStockLimit");
+                Check(limit.Value==100, "Default outpost stock limit");
+                limit.TrySetValue(65);
+                Check(Read().OutpostStockLimit==65 && QualityPlugin.Config.OutpostStockLimit==100,"Outpost limit persists pending restart");
+                limit.TrySetValue(0);
+                Check(Read().OutpostStockLimit==65 && limit.Value==65,"Reject invalid outpost limit");
                 foreach(string name in rates)
                     Check(entries[name].GetStringValue()==(name=="NewStatPerQuality"?"0.05":"0.03"),name+" opens at full default precision");
                 foreach(string display in new[]{"Electrician goggles","Both","Floating labels"})
@@ -693,6 +701,15 @@ public static partial class NativeTests
             string saved=System.IO.File.ReadAllText(path);
             Entry<int>("MaximumQuality").TrySetValue(44);
             Check(System.IO.File.ReadAllText(path)==saved,"Plugin disposal removes menu callbacks");
+            var fresh=System.IO.Directory.CreateTempSubdirectory("qu-preferences-");
+            try
+            {
+                string firstSave=System.IO.Path.Combine(fresh.FullName,"nested","Config.json");
+                using(var initial=QualityUnbound.SettingsMenu.Open(name=>entries[name],Read(),firstSave,_=>{}))
+                    Check(Entry<int>("MaximumQuality").TrySetValue(18)&&System.IO.File.Exists(firstSave),
+                        "First menu edit creates the external settings directory and file");
+            }
+            finally { fresh.Delete(true); }
             foreach(string name in rates)entries[name].TrySetSerializedValue("0");
             using(var reopened=QualityUnbound.SettingsMenu.Open(name=>entries[name],Read(),path,_=>{}))
             {

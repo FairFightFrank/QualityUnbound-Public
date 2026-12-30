@@ -1,5 +1,6 @@
 [CmdletBinding()]
-param([string]$SteamApps = ($env:BAROTRAUMA_STEAMAPPS ?? (Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Steam\steamapps')))
+param([string]$SteamApps = ($env:BAROTRAUMA_STEAMAPPS ?? (Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Steam\steamapps')),
+      [string]$SkillsRoot)
 $ErrorActionPreference = 'Stop'
 if ([Environment]::Version.Major -ne 10) { throw 'Use PowerShell 7.6 (.NET 10) to run the native tests.' }
 $env:BAROTRAUMA_STEAMAPPS = (Resolve-Path -LiteralPath $SteamApps).Path
@@ -26,5 +27,11 @@ foreach ($target in 'Client','Server') {
 Invoke-ModCheck build -Package
 foreach ($target in 'Client','Server') {
     Invoke-ModCheck test-production -Target $target
+    Invoke-ModCheck test-turret-aim -Target $target
+    if ($SkillsRoot) {
+        foreach ($order in 'Skills','QualityFirst','SkillsFirst') {
+            Invoke-ModCheck test-turret-aim -Target $target -SkillsRoot $SkillsRoot -Order $order
+        }
+    }
 }
 Invoke-ModCheck test-sync

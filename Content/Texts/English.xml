@@ -11,7 +11,7 @@
   <Quality_x0020_Unbound.MaximumQuality.Tooltip>Default Q20. Ignored in Unlimited mode. Saved higher grades are retained. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.MaximumQuality.Tooltip>
   <Quality_x0020_Unbound.MaximumQuality.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.MaximumQuality.DisplayCategory>
   <Quality_x0020_Unbound.EnableSkillUncap.DisplayName>03 · Skill gains above 100</Quality_x0020_Unbound.EnableSkillUncap.DisplayName>
-  <Quality_x0020_Unbound.EnableSkillUncap.Tooltip>Allow natural skill gains beyond the vanilla maximum. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.EnableSkillUncap.Tooltip>
+  <Quality_x0020_Unbound.EnableSkillUncap.Tooltip>Allow skill gains above 100. Apply and restart to use changes. Starting in 0.3.0, use Skills Unbound or another compatible mod to keep gaining skills above 100.</Quality_x0020_Unbound.EnableSkillUncap.Tooltip>
   <Quality_x0020_Unbound.EnableSkillUncap.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.EnableSkillUncap.DisplayCategory>
   <Quality_x0020_Unbound.EnableExtendedCrafting.DisplayName>04 · Extra crafting quality</Quality_x0020_Unbound.EnableExtendedCrafting.DisplayName>
   <Quality_x0020_Unbound.EnableExtendedCrafting.Tooltip>Add +1 quality per full 20 relevant skill points over 100, keeping native talents and rolls. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.EnableExtendedCrafting.Tooltip>
@@ -93,4 +93,8 @@
   <Quality_x0020_Unbound.MachineryDisplay.DisplayName>Machinery quality display</Quality_x0020_Unbound.MachineryDisplay.DisplayName>
   <Quality_x0020_Unbound.MachineryDisplay.Description>Show quality levels and base-to-effective machinery stats in floating labels, an electrician-goggle panel, or both. Goggles must be worn. Applies immediately and remains your local display preference.</Quality_x0020_Unbound.MachineryDisplay.Description>
   <Quality_x0020_Unbound.MachineryDisplay.DisplayCategory>Quality Unbound · display</Quality_x0020_Unbound.MachineryDisplay.DisplayCategory>
+  <Quality_x0020_Unbound.OutpostStockLimit.DisplayName>16 · Outpost stock limit per resource group</Quality_x0020_Unbound.OutpostStockLimit.DisplayName>
+  <Quality_x0020_Unbound.OutpostStockLimit.Tooltip>Maximum physical items per supply group in player-owned outposts (1 to 10000). Smaller workstation limits still apply. Surplus stock stays in reserve. Both mods use the lower setting. Restart after applying.</Quality_x0020_Unbound.OutpostStockLimit.Tooltip>
+  <Quality_x0020_Unbound.OutpostStockLimit.DisplayCategory>Quality Unbound · Home &amp; Harbor</Quality_x0020_Unbound.OutpostStockLimit.DisplayCategory>
+  <Quality_x0020_Unbound.OutpostStockLimit.Description>Maximum physical items per supply group in player-owned outposts (1 to 10000). Smaller workstation limits still apply. Surplus stock stays in reserve. Both mods use the lower setting. Restart after applying.</Quality_x0020_Unbound.OutpostStockLimit.Description>
 </infotexts>

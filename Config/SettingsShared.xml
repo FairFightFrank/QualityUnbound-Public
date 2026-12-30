@@ -27,5 +27,6 @@
     <Setting Name="DiagnosticLogging" Type="bool" Value="false" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
     <Setting ShowInMenus="true" NetSync="None" Value="0.03" AllowChangesWhileExecuting="true" Name="FoodPotencyPerQuality" Type="string" />
     <Setting ShowInMenus="true" NetSync="None" Value="0.03" AllowChangesWhileExecuting="true" Name="FoodDurationPerQuality" Type="string" />
+    <Setting Name="OutpostStockLimit" Type="int" Value="100" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
   </Settings>
 </Configuration>

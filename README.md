@@ -2,13 +2,23 @@
 
 Quality Unbound is a Barotrauma mod that extends crafting and loot beyond Masterwork. A Q4 item is **Legendary**. A Q5 item is **Legendary +1**. Hover over an item to compare its base and effective stats, then hold Shift for more detail.
 
-**Version 0.2.29 · Multiplayer testing in progress.** This repository contains the C# source, game content definitions, build scripts and automated tests. See [Building and testing](BUILDING.md) for a local build.
+**Version 0.2.30 · Multiplayer testing in progress.** This repository contains the C# source, game content definitions, build scripts and automated tests. See [Building and testing](BUILDING.md) for a local build.
 
 ## Getting started
 
-1. Install [LuaCsForBarotrauma](https://steamcommunity.com/sharedfiles/filedetails/?id=2559634234). Choose either the Quality Unbound Workshop subscription or a local build.
+1. Install [LuaCsForBarotrauma](https://steamcommunity.com/sharedfiles/filedetails/?id=2559634234). Choose either the [Quality Unbound Workshop subscription](https://steamcommunity.com/sharedfiles/filedetails/?id=3858636870) or a local build.
 2. Under **Mods → Installed Mods**, enable LuaCs and one copy of Quality Unbound. Disable Extra Quality & Mob Tiers to avoid overlapping quality systems.
 3. Apply changes, review the game's C# approval prompt and restart. Open **Settings → Mod Gameplay Settings → Quality Unbound** to adjust the rules.
+
+## Changes in 0.2.30
+
+- Turrets aim steadily at extremely high Weapons levels. Your crew keeps the full skill level.
+- Small XP gains accumulate across saves. When [Skills Unbound](https://github.com/FairFightFrank/SkillsUnbound-Public) 0.1.3 is active, it handles XP and skill caps.
+- Player-owned Home & Harbor outposts put up to 100 physical items per resource group in the room by default. Workstations keep any lower limits. Excess stock stays in reserve. If both mods are active, the lower configured stock limit wins.
+
+**Planned change for 0.3.0**
+
+Quality Unbound still lets you gain skills above 100 in this release. Starting with 0.3.0, use Skills Unbound or another compatible skill mod if you want to continue gaining skills past 100. Crafting will still use your crew's full skill levels. Skills Unbound remains optional.
 
 ## How quality works
 

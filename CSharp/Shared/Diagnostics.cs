@@ -123,9 +123,15 @@ namespace QualityUnbound
         {
             var info=Harmony.GetPatchInfo(method);
             if(info==null)return "";
+            // Count the shared aiming patch as one requirement through handovers.
+            // The full hook inventory still reports each actual owner and method.
+            bool SharedAim(HarmonyLib.Patch p) => ours && method.DeclaringType==typeof(Turret)
+                && method.Name==nameof(Turret.Update) && p.PatchMethod.Name=="LimitAim"
+                && ((p.owner==owner && p.PatchMethod.DeclaringType==typeof(TurretAim))
+                 || (p.owner=="skillsunbound.progression.v1" && p.PatchMethod.DeclaringType?.FullName=="SkillsUnbound.TurretAim"));
             return string.Join(";",new[]{("prefix",info.Prefixes),("postfix",info.Postfixes),("transpiler",info.Transpilers),("finalizer",info.Finalizers)}
-                .SelectMany(group=>group.Item2.Where(p=>!ours||p.owner==owner)
-                    .Select(p=>group.Item1+":"+p.owner+":"+p.PatchMethod.DeclaringType?.FullName+"."+p.PatchMethod.Name+":priority="+p.priority+":before="+string.Join(",",p.before)+":after="+string.Join(",",p.after))).OrderBy(s=>s,StringComparer.Ordinal));
+                .SelectMany(group=>group.Item2.Where(p=>!ours||p.owner==owner||SharedAim(p))
+                    .Select(p=>group.Item1+":"+(SharedAim(p)?"Unbound.TurretAim":p.owner+":"+p.PatchMethod.DeclaringType?.FullName+"."+p.PatchMethod.Name+":priority="+p.priority+":before="+string.Join(",",p.before)+":after="+string.Join(",",p.after)))).OrderBy(s=>s,StringComparer.Ordinal));
         }
         internal static string State()=>"plugin="+QualityPlugin.Active+"; effects="+QualityPlugin.Enabled+"; network="+(GameMain.NetworkMember==null?"none":GameMain.NetworkMember.IsClient?"client":"server")+
             "; syncReady="+SyncService.Ready+"; authority="+QualityPlugin.Authority+"; mode="+QualityPlugin.Config.Mode+"; cap="+QualityPlugin.Config.MaximumQuality+

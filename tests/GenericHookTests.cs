@@ -21,7 +21,7 @@ public static class GenericHookTests
     static void Near(float a,float b,string label)=>Check(float.IsFinite(a)&&Math.Abs(a-b)<Math.Max(.001f,Math.Abs(b)*.0001f),label+" expected="+b+" actual="+a);
     static Item Item(string xml,int q=0){var i=(Item)typeof(NativeTests).GetMethod("Item",F).Invoke(null,new object[]{xml});i.Quality=q;return i;}
     static Item Device(int q)=>Item("<Item identifier='qu_generic_device'><Wearable/></Item>",q);
-    static Character Person()
+    internal static Character Person()
     {
         var c=Bare<Character>();var info=Bare<CharacterInfo>();var health=Bare<CharacterHealth>();
         foreach(var n in new[]{"statValues","wearableStatValues","wearableSkillModifiers","characterTalents","abilityResistances","Properties"})Empty(c,n);

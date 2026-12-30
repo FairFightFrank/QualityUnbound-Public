@@ -10,7 +10,7 @@ using HarmonyLib;
 
 // Native launch, reload and Attack damage are real. Fixtures replace physics,
 // rendering and item movement, which require an initialized graphical world.
-public static class TurretTests
+public static partial class TurretTests
 {
     const BindingFlags F=BindingFlags.Static|BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
     static readonly List<string> checks=new();

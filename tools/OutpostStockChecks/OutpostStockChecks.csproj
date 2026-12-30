@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit>
+    <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+    <SteamApps Condition="'$(SteamApps)'==''">$(BAROTRAUMA_STEAMAPPS)</SteamApps>
+    <Game>$(SteamApps)/common/Barotrauma</Game>
+    <Dlc>$(Game)/DLC/Home &amp; Harbor/Windows/net8.0</Dlc>
+    <Lua>$(SteamApps)/workshop/content/602960/2559634234/Windows/$(Side)</Lua>
+    <QualityRoot Condition="'$(QualityRoot)'==''">$(MSBuildThisFileDirectory)../..</QualityRoot>
+    <SkillsRoot Condition="'$(SkillsRoot)'==''">$(QualityRoot)/../SkillsUnbound-Public</SkillsRoot>
+    <GameDll Condition="'$(Side)'=='Client'">Barotrauma</GameDll>
+    <GameDll Condition="'$(Side)'=='Server'">DedicatedServer</GameDll>
+    <DefineConstants Condition="'$(Side)'=='Client'">$(DefineConstants);CLIENT</DefineConstants>
+  </PropertyGroup>
+  <Target Name="CheckInputs" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(GameDll)'==''" Text="Choose -p:Side=Client or -p:Side=Server." />
+    <Error Condition="!Exists('$(Dlc)/HomeAndHarbor$(Side).dll')" Text="Set SteamApps to a Steam library containing Barotrauma and Home &amp; Harbor." />
+  </Target>
+  <ItemGroup>
+    <Reference Include="$(Game)/System.Collections.Immutable.dll;$(Game)/System.Reflection.Metadata.dll" />
+    <Reference Include="$(Game)/$(GameDll).dll;$(Game)/BarotraumaCore.dll;$(Game)/XNATypes.dll;$(Game)/Farseer.NetStandard.dll;$(Game)/MonoGame.Framework.Windows.NetStandard.dll" />
+    <Reference Include="$(Game)/0Harmony.dll;$(Game)/MonoMod.*.dll;$(Game)/Mono.Cecil*.dll;$(Game)/Lidgren.NetStandard.dll;$(Game)/Facepunch.Steamworks.Win64.dll;$(Game)/NLog.dll;$(Game)/GameAnalytics.NetStandard.dll;$(Game)/SharpDX*.dll;$(Game)/SharpFont.NetStandard.dll" />
+    <Reference Include="$(Lua)/MoonSharp.Interpreter.dll;$(Lua)/LuaCsForBarotraumaPlugin$(Side).dll" />
+    <Reference Include="$(Dlc)/HomeAndHarbor$(Side).dll" />
+    <Reference Include="$(QualityRoot)/bin/$(Side)/QualityUnbound.dll" Condition="('$(OnlyMod)'=='' or '$(OnlyMod)'=='QualityUnbound') and Exists('$(QualityRoot)/bin/$(Side)/QualityUnbound.dll')" />
+    <Reference Include="$(SkillsRoot)/bin/$(Side)/SkillsUnbound.dll" Condition="('$(OnlyMod)'=='' or '$(OnlyMod)'=='SkillsUnbound') and Exists('$(SkillsRoot)/bin/$(Side)/SkillsUnbound.dll')" />
+  </ItemGroup>
+</Project>

@@ -11,6 +11,7 @@ namespace QualityUnbound
         public string MachineryDisplay { get; set; } = "Floating labels";
         public int MaximumQuality { get; set; } = 20;
         public bool EnableSkillUncap { get; set; } = true;
+        public int OutpostStockLimit { get; set; } = 100;
         public bool EnableExtendedCrafting { get; set; } = true;
         public bool EnableRareLoot { get; set; } = true;
         public bool ExperimentalDisableEffectCaps { get; set; } = false;
@@ -28,6 +29,7 @@ namespace QualityUnbound
         {
             if (Mode != "Unlimited" && Mode != "Capped") throw new ArgumentException("Mode must be Unlimited or Capped.");
             if (MachineryDisplay != "Floating labels" && MachineryDisplay != "Electrician goggles" && MachineryDisplay != "Both") throw new ArgumentException("Unknown machinery display mode.");
+            if (OutpostStockLimit < 1 || OutpostStockLimit > 10000) throw new ArgumentOutOfRangeException(nameof(OutpostStockLimit), "Choose 1 to 10000 physical items per outpost resource group.");
             if (MaximumQuality < 0) throw new ArgumentOutOfRangeException(nameof(MaximumQuality));
             foreach (float v in new[]{NewStatPerQuality,MedicalPotencyPerQuality,MedicalDurationPerQuality,FoodPotencyPerQuality,FoodDurationPerQuality,EquipmentPerQuality})
                 if (!float.IsFinite(v) || v < 0) throw new ArgumentException("Coefficients must be finite and nonnegative.");
