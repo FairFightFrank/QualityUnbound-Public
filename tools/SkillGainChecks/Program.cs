@@ -85,7 +85,6 @@ Field(typeof(GameMain),"GameSession").SetValue(null,session);
 Check(NativeValue("SkillIncreasePerRepair")==40 && NativeValue("SkillIncreaseExponent")==1.5f,"campaign repair constants");
 var qu=Assembly.Load("QualityUnbound").GetType("QualityUnbound.QualityPlugin",true);
 var su=both?Assembly.Load("SkillsUnbound").GetType("SkillsUnbound.Plugin",true):null;
-var config=qu.GetField("Config",All).GetValue(null);
 var rates=su?.GetField("Local",All).GetValue(null);
 void Configure(object obj,string key,object value)=>obj.GetType().GetProperty(key,All).SetValue(obj,value);
 void Install(Type plugin) {
@@ -93,17 +92,9 @@ void Install(Type plugin) {
     hooks.GetMethod("Install",All).Invoke(null,[new Harmony(plugin==qu?QU:SU)]);
     plugin.GetField("Active",All).SetValue(null,true);
 }
-Configure(config,"EnableSkillUncap",true);
 if(mode=="SkillsFirst") Install(su);
 Install(qu);
 if(mode=="QualityFirst") Install(su);
-var c=Crew(10000);
-Earn(c,10);
-var halfway=Save(c.Job);
-Reload(c);
-Earn(c,10);
-Console.WriteLine($"{Side} {mode}: 20 repair awards across save/load, 10000 -> {Level(c):R}, halfway {halfway.Element("skill")}");
-
 const string attr="suRemainder";
 void Eq(double actual,double expected,string label,double tolerance=0)=>Check(Math.Abs(actual-expected)<=tolerance,
     $"{label}, expected {expected:R}, got {actual:R}");
@@ -111,15 +102,44 @@ XElement Row(XElement xml,string skill="mechanical")=>xml.Elements("skill").Sing
 double Rest(XElement xml,string skill="mechanical")=>(double?)Row(xml,skill).Attribute(attr)??0;
 Skill SkillOf(Job job,string skill="mechanical")=>(Skill)AccessTools.Method(typeof(Job),"GetSkill",new[]{typeof(Identifier)}).Invoke(job,[skill.ToIdentifier()]);
 void Add(Job job,float gain,bool talent=false,string skill="mechanical")=>SkillOf(job,skill).IncreaseSkill(gain,talent);
-// One in-memory balance per skill even when the two job serializers coexist.
+void Vanilla() {
+    var vanilla=Crew(99);
+    Add(vanilla.Job,2);
+    Eq(Level(vanilla),100,"native cap");
+    Add(vanilla.Job,1,true);
+    Eq(Level(vanilla),101,"native talent still works");
+    var veteran=Crew(10000);
+    Earn(veteran,20);
+    Eq(Level(veteran),10000,"no extra XP above 100");
+    var legacy=Save(veteran.Job);
+    Row(legacy).SetAttributeValue(attr,.0004d);
+    var loaded=Read(legacy);
+    Eq(SkillOf(loaded).Level,10000,"old high level preserved");
+    Eq(Rest(Save(loaded)),0,"QU no longer writes fractional XP");
+}
+if(!both) {
+    Vanilla();
+    Console.WriteLine($"PASS {Side} {mode}: {passed} checks");
+    return;
+}
+var c=Crew(10000);
+Earn(c,10);
+var halfway=Save(c.Job);
+var legacyJob=Save(Crew(10000).Job);
+Row(legacyJob).SetAttributeValue(attr,.0004d);
+Eq(Rest(Save(Read(legacyJob))),.0004d,"Skills Unbound reads previous QU carry");
+Reload(c);
+Earn(c,10);
+Console.WriteLine($"{Side} {mode}: 20 repair awards across save/load, 10000 -> {Level(c):R}, halfway {halfway.Element("skill")}");
+
+// Skills Unbound is the only owner of sub-step XP.
 bool Tracked(Type owner,string name,Skill skill) {
     var table=owner.GetField(name,All).GetValue(null);
     return (bool)table.GetType().GetMethod("TryGetValue").Invoke(table,[skill,null]);
 }
 void CheckOwner(Job job) {
     var skill=SkillOf(job);
-    Check(Tracked(qu,"skillFractions",skill)==!both,"Quality Unbound accounting owner");
-    if(both) Check(Tracked(su.Assembly.GetType("SkillsUnbound.Progression",true),"fractions",skill),"Skills Unbound accounting owner");
+    Check(Tracked(su.Assembly.GetType("SkillsUnbound.Progression",true),"fractions",skill),"Skills Unbound accounting owner");
 }
 CheckOwner(c.Job);
 CheckOwner(Read(halfway));
@@ -187,12 +207,9 @@ Eq((int)bonus.Invoke(null,[Level(threshold)]),1,"quality bonus once at 120");
 void NetworkRole() {
 #if CLIENT
     // Even if the plugin is enabled, a remote client must leave XP to the host.
-    Configure(config,"AllowUnverifiedMultiplayer",true);
     var member=Field(typeof(GameMain),"Client");
 #else
     var member=Field(typeof(GameMain),"Server");
-    var running=qu.Assembly.GetType("QualityUnbound.SyncService",true).GetField("running",All);
-    running.SetValue(null,true);
 #endif
     try {
         member.SetValue(null,Bare(member.FieldType));
@@ -208,83 +225,41 @@ void NetworkRole() {
 #endif
     } finally {
         member.SetValue(null,null);
-#if CLIENT
-        Configure(config,"AllowUnverifiedMultiplayer",false);
-#else
-        running.SetValue(null,false);
-#endif
     }
 }
 NetworkRole();
-void QualityOnly() {
-    Configure(config,"EnableSkillUncap",false);
-    var vanilla=Crew(99);
-    Add(vanilla.Job,2);
-    Eq(Level(vanilla),100,"disabled uses native cap");
-    Add(vanilla.Job,1,true);
-    Eq(Level(vanilla),101,"native talent still works");
-    Eq(Rest(Save(Read(halfway))),0,"disabled skips serialized carry");
-    Configure(config,"EnableSkillUncap",true);
-    var after=Crew(10000);
-    Earn(after,20);
-    Eq(Level(after),MathF.BitIncrement(10000f),"quality owns tiny gains");
-    var enormous=Crew(1e20f);
-    Add(enormous.Job,.00001f);
-    Eq(Rest(Save(enormous.Job)),(double).00001f,"award below double precision retained");
-    var max=Crew(float.MaxValue/2);
-    Add(max.Job,float.MaxValue);
-    Eq(Level(max),float.MaxValue,"positive overflow saturates");
-    Eq(Rest(Save(max.Job)),0,"saturated level has no carry");
-}
-if(both) {
-    var skillOwner=su.Assembly.GetType("SkillsUnbound.Progression",true);
-    Check((bool)skillOwner.GetProperty("QualityPresent",All).GetValue(null),"companion recognized QU");
-    Configure(rates,"DiminishingReturns",false);
-    Configure(rates,"GlobalMultiplier",2f);
-    foreach(bool qualityOn in new[]{false,true}) {
-        Configure(config,"EnableSkillUncap",qualityOn);
-        // Keep the native notification delta below 0.1 in this disconnected host.
-        var paired=Crew(200);
-        Earn(paired,1,.03125f);
-        Eq(Level(paired),200.0625f,"multiplier exactly once");
-        Configure(rates,"EnableSkillUncap",false);
-        Earn(paired,1);
-        Eq(Level(paired),200.0625f,"SU disabled overrides QU");
-        Configure(rates,"EnableSkillUncap",true);
-        Configure(rates,"MaximumSkillLevel",201);
-        paired=Crew(200.9375f);
-        Earn(paired,1);
-        Eq(Level(paired),201,"SU cap overrides QU");
-        Configure(rates,"MaximumSkillLevel",0);
-        var precise=Crew(10000);
-        Earn(precise,1,.0001f);
-        Eq(Rest(Save(precise.Job)),2d*.0001f,"one scaled residual");
-        Reload(precise);
-        Earn(precise,2,.0001f);
-        Eq(Level(precise),MathF.BitIncrement(10000f),"SU fractional gain after reload");
-    }
-    Configure(rates,"GlobalMultiplier",0f);
-    var zero=Crew(10000);
-    Earn(zero,10);
-    Eq(Level(zero),10000,"zero XP rate");
-    Eq(Rest(Save(zero.Job)),0,"zero XP rate no debt");
-    // A new job loaded under the remaining mod must understand the same XML.
-    su.GetField("Active",All).SetValue(null,false);
-    var owner=new Harmony(SU);
-    su.Assembly.GetType("SkillsUnbound.TurretAim",true).GetMethod("Release",All).Invoke(null,[owner]);
-    owner.UnpatchSelf();
-    var transferred=Read(halfway);
-    Eq(Rest(Save(transferred)),10d*step,"QU reads companion XML");
-    Add(transferred,.0004f);
-    Eq(SkillOf(transferred).Level,MathF.BitIncrement(10000f),"QU after companion unload");
-    var standaloneXml=Save(transferred);
-    Install(su);
-    var back=Read(standaloneXml);
-    CheckOwner(back);
-    Eq(Rest(Save(back)),Rest(standaloneXml),"Skills Unbound reads QU XML");
-    su.GetField("Active",All).SetValue(null,false);
-    su.Assembly.GetType("SkillsUnbound.TurretAim",true).GetMethod("Release",All).Invoke(null,[owner]);
-    owner.UnpatchSelf();
-}
-QualityOnly();
+var skillOwner=su.Assembly.GetType("SkillsUnbound.Progression",true);
+Check(!(bool)skillOwner.GetProperty("QualityPresent",All).GetValue(null),"no legacy QU progression hook");
+Configure(rates,"DiminishingReturns",false);
+Configure(rates,"GlobalMultiplier",2f);
+// Keep the native notification delta below 0.1 in this disconnected host.
+var paired=Crew(200);
+Earn(paired,1,.03125f);
+Eq(Level(paired),200.0625f,"multiplier exactly once");
+Configure(rates,"EnableSkillUncap",false);
+Earn(paired,1);
+Eq(Level(paired),200.0625f,"disabled SU leaves ordinary cap");
+Configure(rates,"EnableSkillUncap",true);
+Configure(rates,"MaximumSkillLevel",201);
+paired=Crew(200.9375f);
+Earn(paired,1);
+Eq(Level(paired),201,"SU controls skill cap");
+Configure(rates,"MaximumSkillLevel",0);
+var precise=Crew(10000);
+Earn(precise,1,.0001f);
+Eq(Rest(Save(precise.Job)),2d*.0001f,"one scaled residual");
+Reload(precise);
+Earn(precise,2,.0001f);
+Eq(Level(precise),MathF.BitIncrement(10000f),"SU fractional gain after reload");
+Configure(rates,"GlobalMultiplier",0f);
+var zero=Crew(10000);
+Earn(zero,10);
+Eq(Level(zero),10000,"zero XP rate");
+Eq(Rest(Save(zero.Job)),0,"zero XP rate no debt");
+// Removing Skills Unbound must return progression to the game.
+su.GetField("Active",All).SetValue(null,false);
+var owner=new Harmony(SU);
+su.Assembly.GetType("SkillsUnbound.TurretAim",true).GetMethod("Release",All).Invoke(null,[owner]);
+owner.UnpatchSelf();
+Vanilla();
 Console.WriteLine($"PASS {Side} {mode}: {passed} checks");

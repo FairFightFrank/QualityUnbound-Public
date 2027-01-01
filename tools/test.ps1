@@ -6,6 +6,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $env:QU_TEST_PACKAGE=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$env:QU_TEST_GAME=(Resolve-Path -LiteralPath $GamePath).Path
 $main=if($Target -eq 'Client'){'Barotrauma.dll'}else{'DedicatedServer.dll'}
 foreach($binary in @($main,'BarotraumaCore.dll','Farseer.NetStandard.dll','XNATypes.dll','0Harmony.dll')){
  [void][Reflection.Assembly]::LoadFrom((Join-Path $GamePath $binary))

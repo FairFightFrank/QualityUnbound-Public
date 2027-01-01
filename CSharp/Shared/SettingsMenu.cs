@@ -28,7 +28,7 @@ namespace QualityUnbound
                 menu.Bind(lookup,"MachineryDisplay",s=>s.MachineryDisplay,(s,v)=>s.MachineryDisplay=v);
                 menu.Bind(lookup,"MaximumQuality",s=>s.MaximumQuality,(s,v)=>s.MaximumQuality=v);
                 menu.Bind(lookup,"OutpostStockLimit",s=>s.OutpostStockLimit,(s,v)=>s.OutpostStockLimit=v);
-                menu.Bind(lookup,"EnableSkillUncap",s=>s.EnableSkillUncap,(s,v)=>s.EnableSkillUncap=v);
+                menu.Bind(lookup,"EnableExplosionRadiusScaling",s=>s.EnableExplosionRadiusScaling,(s,v)=>s.EnableExplosionRadiusScaling=v);
                 menu.Bind(lookup,"EnableExtendedCrafting",s=>s.EnableExtendedCrafting,(s,v)=>s.EnableExtendedCrafting=v);
                 menu.Bind(lookup,"EnableRareLoot",s=>s.EnableRareLoot,(s,v)=>s.EnableRareLoot=v);
                 menu.Bind(lookup,"ExperimentalDisableEffectCaps",s=>s.ExperimentalDisableEffectCaps,(s,v)=>s.ExperimentalDisableEffectCaps=v);

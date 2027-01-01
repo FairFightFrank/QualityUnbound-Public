@@ -10,7 +10,7 @@ namespace QualityUnbound
         public string Mode { get; set; } = "Unlimited";
         public string MachineryDisplay { get; set; } = "Floating labels";
         public int MaximumQuality { get; set; } = 20;
-        public bool EnableSkillUncap { get; set; } = true;
+        public bool EnableExplosionRadiusScaling { get; set; } = false;
         public int OutpostStockLimit { get; set; } = 100;
         public bool EnableExtendedCrafting { get; set; } = true;
         public bool EnableRareLoot { get; set; } = true;

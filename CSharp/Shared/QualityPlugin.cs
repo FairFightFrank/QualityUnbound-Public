@@ -57,6 +57,9 @@ namespace QualityUnbound
                 MoonSharp.Interpreter.UserData.RegisterType(typeof(QualityTooltipApi));
                 stage="commands";RegisterCommands();
                 stage="network service";SyncService.Start(harmony,package.Dir);Diagnostics.CaptureHooks(harmony);
+#if CLIENT
+                SkillNotice.Schedule();
+#endif
                 Diagnostics.Event("lifecycle","initialized");Diagnostics.Poll(true);
                 LuaCsLogger.Log("[Quality Unbound] "+SyncService.Build+" loaded. Mode="+Config.Mode+". Multiplayer requires matching builds and server rules.");
             }
@@ -71,9 +74,6 @@ namespace QualityUnbound
             Patch(h,AccessTools.Method(typeof(Item),nameof(Item.Load)),null,nameof(Loaded));
             Patch(h,AccessTools.Method(typeof(Inventory.ItemSlot),nameof(Inventory.ItemSlot.CanBePut)),nameof(BeforeStack));
             Patch(h,AccessTools.Method(typeof(Item),nameof(Item.Combine)),nameof(BeforeCombine));
-            Patch(h,AccessTools.Method(typeof(Skill),nameof(Skill.IncreaseSkill)),nameof(SkillGain));
-            Patch(h,AccessTools.Method(typeof(Job),nameof(Job.Save)),null,nameof(SaveSkillFractions));
-            Patch(h,AccessTools.Constructor(typeof(Job),new[]{typeof(ContentXElement)}),null,nameof(LoadSkillFractions));
             Patch(h,AccessTools.Method(typeof(Fabricator),"GetFabricatedItemQuality"),null,nameof(CraftQuality));
             h.Patch(AccessTools.Method(typeof(Fabricator),"GetFabricatedItemQuality"),transpiler:new HarmonyMethod(typeof(QualityPlugin),nameof(AllowFunctionalCrafting)));
             FoodEffects.Install(h);
@@ -120,13 +120,16 @@ namespace QualityUnbound
         }
         static void NativeModifier(Quality __instance,Quality.StatType statType,Dictionary<Quality.StatType,float> ___statValues,ref float __result)
         {
-            if(!Enabled||!GradeStore.Rule(__instance.Item).Eligible)return;
+            if(!Enabled)return;
+            if(statType==Quality.StatType.ExplosionRadius&&!Config.EnableExplosionRadiusScaling){__result=0;return;}
+            if(!GradeStore.Rule(__instance.Item).Eligible)return;
             if(statType==Quality.StatType.Condition&&GradeStore.Rule(__instance.Item).SuppressCondition){__result=0;return;}
             if(___statValues.TryGetValue(statType,out float k))__result=Rules.Contribution(k,GradeStore.Effective(__instance.Item));
         }
         static void AdditionalModifier(Item __instance,Quality.StatType statType,ref float __result)
         {
             if(!Enabled)return;
+            if(statType==Quality.StatType.ExplosionRadius&&!Config.EnableExplosionRadiusScaling){__result=0;return;}
             var rule=GradeStore.Rule(__instance);
             if(rule.Eligible&&statType==Quality.StatType.Condition&&rule.SuppressCondition){__result=0;return;}
             if(!rule.Eligible||rule.Native.ContainsKey(statType.ToString())||!rule.Additions.Contains(statType.ToString()))return;
@@ -154,75 +157,6 @@ namespace QualityUnbound
         {
             if(Enabled&&item!=null&&__instance.Prefab==item.Prefab&&GradeStore.Rule(item).Eligible&&GradeStore.Stored(item)!=GradeStore.Stored(__instance)){__result=false;return false;}
             return true;
-        }
-        // Use the same optional job attribute as Skills Unbound so a saved crew
-        // can change progression owners without rounding away their last award.
-        const string SkillRemainder = "suRemainder";
-        sealed class SkillFraction
-        {
-            internal float Level;
-            internal double Remainder;
-        }
-        static readonly ConditionalWeakTable<Skill,SkillFraction> skillFractions=new();
-
-        static bool SkillGain(Skill __instance,float value,bool __runOriginal)
-        {
-            // HarmonyX can run this prefix after Skills Unbound has consumed the
-            // increment. Leave the award and its fractional balance to that owner.
-            if(!__runOriginal) return true;
-            if(!Enabled||!Authority||!Config.EnableSkillUncap)return true;
-            float level=__instance.Level;
-            if(!float.IsFinite(value)||!float.IsFinite(level)||value==0)return false;
-            if(value<0)
-            {
-                skillFractions.Remove(__instance);
-                __instance.Level=Math.Max(0,level+value);
-                return false;
-            }
-            if(level>=float.MaxValue)return false;
-
-            var part=skillFractions.GetOrCreateValue(__instance);
-            // Accumulate the difference in double precision. Subtract only what
-            // actually moved on the float, including a negative carry on round-up.
-            double delta=value+(part.Level==level ? part.Remainder : 0d);
-            float next=Math.Max(0,Rules.Finite(level+delta));
-            __instance.Level=next;
-            part.Level=next;
-            part.Remainder=next>=float.MaxValue ? 0 : delta-((double)next-level);
-            return false;
-        }
-
-        static bool OwnsSkillSave(MethodBase method) =>
-            Enabled && Authority && Config.EnableSkillUncap &&
-            Harmony.GetPatchInfo(method)?.Postfixes.Any(p=>p.owner=="skillsunbound.progression.v1")!=true;
-
-        static void SaveSkillFractions(Job __instance,XElement __result,MethodBase __originalMethod)
-        {
-            if(__result==null||!OwnsSkillSave(__originalMethod))return;
-            foreach(var node in __result.Elements("skill"))
-            {
-                var skill=__instance.GetSkill(((string)node.Attribute("identifier")??"").ToIdentifier());
-                if(skill!=null && skillFractions.TryGetValue(skill,out var part) &&
-                   part.Level==skill.Level && part.Remainder!=0)
-                    node.SetAttributeValue(SkillRemainder,part.Remainder);
-            }
-        }
-
-        static void LoadSkillFractions(Job __instance,ContentXElement __0,MethodBase __originalMethod)
-        {
-            if(__0==null||!OwnsSkillSave(__originalMethod))return;
-            foreach(var node in __0.Elements())
-            {
-                if(node.NameAsIdentifier()!="skill" ||
-                   !double.TryParse(node.GetAttributeString(SkillRemainder,""),NumberStyles.Float,
-                       CultureInfo.InvariantCulture,out var rest) || !double.IsFinite(rest) || rest==0) continue;
-                var skill=__instance.GetSkill(node.GetAttributeIdentifier("identifier",""));
-                if(skill==null || !float.IsFinite(skill.Level) || skill.Level<0 || skill.Level==float.MaxValue ||
-                   Math.Abs(rest)>(MathF.BitIncrement(skill.Level)-skill.Level)*0.5d) continue;
-                var part=skillFractions.GetOrCreateValue(skill);
-                part.Level=skill.Level;
-                part.Remainder=rest;
-            }
         }
         static void CraftQuality(FabricationRecipe fabricatedItem,Character user,ref Fabricator.QualityResult __result)
         {
@@ -294,7 +228,7 @@ namespace QualityUnbound
                 string statusLine=SyncService.Describe();
                 DebugConsole.NewMessage("Sync ["+SyncService.BuildId+"]: "+statusLine,Color.LightGreen);
                 Diagnostics.Event("sync-status",statusLine,true);
-                DebugConsole.NewMessage("Rules: skill uncap="+Config.EnableSkillUncap+
+                DebugConsole.NewMessage("Rules: skill progression=external; explosion radius scaling="+Config.EnableExplosionRadiusScaling+
                     "; test commands="+Config.EnableAdminCommands+"; Class Thief adapter="+(ClassThiefCompatibility.AdaptedLoads>0?"loaded":"not loaded")+
                     "; diagnostics="+(Diagnostics.Enabled?"on":Diagnostics.Status)+
                     ". Options: Settings > Mod Gameplay Settings. Diagnostics apply immediately; other changes need a restart.",Color.LightGreen);
@@ -358,10 +292,10 @@ namespace QualityUnbound
             MoonSharp.Interpreter.UserData.UnregisterType(typeof(QualityTooltipApi));
             settingsMenu?.Dispose();settingsMenu=null;
             OutpostStock.Release(harmony);
-            skillFractions.Clear();
             TurretAim.Release(harmony);
             harmony?.UnpatchSelf();harmony=null;
 #if CLIENT
+            SkillNotice.Cancel();
             if(commands.Contains(localStatus))localStatus=null;
 #endif
             foreach(var command in commands)DebugConsole.Commands.Remove(command);

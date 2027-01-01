@@ -84,6 +84,84 @@ public static partial class NativeTests
         Near(gun.GetQualityModifier(Quality.StatType.FirepowerMultiplier),.5f,"Native gun damage coefficient retained once");Near(gun.GetQualityModifier(Quality.StatType.FiringRateMultiplier),.25f,"Missing firing speed gains its own effect");
         var slot=new Inventory.ItemSlot(null);((List<Item>)Field(typeof(Inventory.ItemSlot),"items").GetValue(slot)).Add(item);GradeStore.Store(item,5);GradeStore.Store(second,10);Check(!slot.CanBePut(second,true),"Native stack path rejects different extended grades");
     }
+    static float observedRange;
+    static bool RecordRange(float range){observedRange=range;return false;}
+    static bool SkipBlastVisuals()=>false;
+    static void BlastRanges(Item restored)
+    {
+        // Observe the radius passed by the real explosion to character damage.
+        // No world, visuals or characters are needed in the test process.
+        var probe=new Harmony("qu.tests.blast");
+        var previous=GameMain.GameScreen;
+        try
+        {
+            var visuals=AccessTools.Method(typeof(Explosion),"ExplodeProjSpecific");
+            if(visuals!=null)probe.Patch(visuals,prefix:new HarmonyMethod(typeof(NativeTests),nameof(SkipBlastVisuals)));
+            probe.Patch(AccessTools.Method(typeof(Explosion),"DamageCharacters"),prefix:new HarmonyMethod(typeof(NativeTests),nameof(RecordRange)));
+            var screen=Bare<GameScreen>();
+            AccessTools.Field(typeof(GameMain),"GameScreen").SetValue(null,screen);
+#if CLIENT
+            Set(screen,"cam",Bare<Camera>());
+#endif
+            void Fire(Item source,float range,float damage,string label,float baseRange=750,float baseDamage=10)
+            {
+                observedRange=float.NaN;
+                var explosion=new Explosion(baseRange,0,0,0,baseDamage){CameraShakeRange=1};
+                explosion.Explode(Microsoft.Xna.Framework.Vector2.Zero,source,null);
+                Near(observedRange,range,label+" actual blast radius");
+                Near(explosion.Attack.GetItemDamage(1),damage,label+" actual item damage");
+            }
+            Fire(restored,750,10*(1+.1f*500002),"Reloaded Q500002 grenade");
+            // Use the installed game's coefficients, radii and item damage.
+            XElement Definition(string file,string id)=>XElement.Load(System.IO.Path.Combine(
+                Environment.GetEnvironmentVariable("QU_TEST_GAME"),"Content","Items","Weapons",file))
+                .Elements("Item").Single(e=>(string)e.Attribute("identifier")==id);
+            var nuclearXml=Definition("railgun.xml","nuclearshell");
+            var nuclear=Item(nuclearXml.ToString());nuclear.Quality=100;
+            var primary=nuclearXml.Descendants("Explosion").First(e=>e.Attribute("itemdamage")!=null);
+            AmmoEffects.Snapshot(null,nuclear,null);
+            Fire(nuclear,1500,6000,"Q100 nuclear railgun shell primary",
+                (float)primary.Attribute("range"),(float)primary.Attribute("itemdamage"));
+            var fragXml=Definition("weapons.xml","fraggrenade");
+            var frag=Item(fragXml.ToString());frag.Quality=14;
+            var blast=fragXml.Descendants("Explosion").First(e=>e.Attribute("itemdamage")!=null);
+            float baseRange=(float)blast.Attribute("range"),baseDamage=(float)blast.Attribute("itemdamage");
+            var effect=StatusEffect.Load(new ContentXElement(null,XElement.Parse("<StatusEffect type='OnBroken' target='This'/>")),"frag preview");
+            Set(effect,"explosions",new List<Explosion>{new Explosion(baseRange,0,0,0,baseDamage)});
+            var throwable=Bare<Throwable>();Set(throwable,"item",frag);
+            Set(throwable,"statusEffectLists",new Dictionary<ActionType,List<StatusEffect>>{{ActionType.OnBroken,new List<StatusEffect>{effect}}});
+            frag.Components.Add(throwable);
+            foreach(bool scaling in new[]{false,true})
+            {
+                QualityPlugin.Config.EnableExplosionRadiusScaling=scaling;
+                Fire(frag,scaling?1800:750,1200,"Legendary +10 frag scaling="+scaling,baseRange,baseDamage);
+                var radius=EffectiveStats.Read(frag).Rows.Single(r=>r.Key=="blast.0.radius");
+                Near((float)radius.Value,observedRange,"Frag tooltip matches measured range");
+#if CLIENT
+                Check(QualityPresentation.Stats(frag).Contains("Explosion Radius")==scaling,"Frag radius bonus visibility follows rule");
+#endif
+            }
+            QualityPlugin.Config.EnableExplosionRadiusScaling=false;
+            var shell=Item("<Item identifier='qu_oversized_shell'><Projectile/><Quality><QualityStat stattype='ExplosionDamage' value='0.15'/><QualityStat stattype='ExplosionRadius' value='0.1'/></Quality></Item>");
+            var launcher=Item("<Item identifier='qu_test_launcher'><Turret/><Quality><QualityStat stattype='ExplosionRadius' value='0.05'/></Quality></Item>");
+            var projectile=Bare<Projectile>();Set(projectile,"item",shell);projectile.Launcher=launcher;
+            shell.Components.Add(projectile);
+            ((IDictionary)Field(typeof(Item),"componentsByType").GetValue(shell))[typeof(Projectile)]=new List<ItemComponent>{projectile};
+            Fire(shell,750,10,"Q0 shell");
+            shell.Quality=100;launcher.Quality=20;
+            AmmoEffects.Snapshot(null,shell,null);
+            Fire(shell,750,160,"Q100 shell plus Q20 launcher by default");
+            QualityPlugin.Config.EnableExplosionRadiusScaling=true;
+            AmmoEffects.Snapshot(null,shell,null);
+            Fire(shell,9000,160,"Q100 shell plus Q20 launcher opted in");
+        }
+        finally
+        {
+            QualityPlugin.Config.EnableExplosionRadiusScaling=false;
+            AccessTools.Field(typeof(GameMain),"GameScreen").SetValue(null,previous);
+            probe.UnpatchSelf();
+        }
+    }
     static void ExplosiveFuses()
     {
         const string xml="<Item identifier='qu_fuse' tags='handgrenade'><Throwable><StatusEffect type='OnBroken' target='This'><Explosion range='750'/></StatusEffect></Throwable><ItemComponent><StatusEffect type='OnActive' target='This' condition='-24'/></ItemComponent><Quality><QualityStat stattype='ExplosionDamage' value='0.1'/><QualityStat stattype='ExplosionRadius' value='0.1'/></Quality></Item>";
@@ -93,10 +171,16 @@ public static partial class NativeTests
             grenade.Quality=q;
             Near(grenade.MaxCondition,100,"Grenade fuse capacity stays native at Q"+q);
             Near(grenade.GetQualityModifier(Quality.StatType.ExplosionDamage),.1f*q,"Native explosion damage continues scaling at Q"+q);
-            Near(grenade.GetQualityModifier(Quality.StatType.ExplosionRadius),.1f*q,"Native explosion radius continues scaling at Q"+q);
+            Near(grenade.GetQualityModifier(Quality.StatType.ExplosionRadius),0,"Native explosion radius stays at base by default at Q"+q);
+            QualityPlugin.Config.EnableExplosionRadiusScaling=true;
+            Near(grenade.GetQualityModifier(Quality.StatType.ExplosionRadius),.1f*q,"Opt-in restores native radius scaling at Q"+q);
+            QualityPlugin.Config.EnableExplosionRadiusScaling=false;
         }
         grenade.Condition=40;var saved=new XElement("Item");GradeStore.Write(grenade,saved);
         var restored=Item(xml);restored.Condition=40;GradeStore.Read(restored,saved);
+        Near(restored.GetQualityModifier(Quality.StatType.ExplosionRadius),0,"Restored explosive keeps base radius");
+        Near(restored.GetQualityModifier(Quality.StatType.ExplosionDamage),50000.2f,"Restored explosive keeps damage");
+        BlastRanges(restored);
         Near(restored.Condition,40,"Grade restoration retains a partially burned native fuse");
         Check(GradeStore.Stored(restored)==500002,"Fuse correction preserves the full stored quality");
         var untagged=Item("<Item identifier='qu_custom_explosive'><Holdable><StatusEffect type='OnUse' target='This' condition='-100'/><StatusEffect type='OnBroken'><Explosion range='100'/></StatusEffect></Holdable></Item>");
@@ -165,6 +249,7 @@ public static partial class NativeTests
         box.Quality=0;round.Quality=500;
         Near(AmmoEffects.BlastFactor(round),6,"Explosion keeps launch quality after feed and projectile change");
         var native=Item("<Item identifier='qu_native_shell'><Projectile/><Quality><QualityStat stattype='ExplosionDamage' value='0.15'/><QualityStat stattype='ExplosionRadius' value='0.1'/></Quality></Item>");
+        QualityPlugin.Config.EnableExplosionRadiusScaling=true;
         native.Quality=100;AmmoEffects.Snapshot(new Attack(0,0,0,0,100),native,null);
         Near(AmmoEffects.BlastFactor(native),1,"Existing native explosive coefficient suppresses added blast multiplier");
         Near(AmmoEffects.ExplosionModifier(native,Quality.StatType.ExplosionDamage),15,"Native explosive coefficient extends once to Q100");
@@ -182,6 +267,12 @@ public static partial class NativeTests
         Near(AmmoEffects.BlastFactor(customChild),1,"Spawned native explosion avoids a second ammunition factor");
         Near(AmmoEffects.ExplosionModifier(customChild,Quality.StatType.ExplosionDamage),20,"Spawned native explosion coefficient uses inherited quality");
         Near(AmmoEffects.ExplosionModifier(customChild,Quality.StatType.ExplosionRadius),10,"Spawned native radius coefficient uses inherited quality");
+        QualityPlugin.Config.EnableExplosionRadiusScaling=false;
+        Near(AmmoEffects.ExplosionModifier(native,Quality.StatType.ExplosionRadius),0,"Frozen shell follows disabled radius rule");
+        Near(AmmoEffects.ExplosionModifier(customChild,Quality.StatType.ExplosionRadius),0,"Frozen child follows disabled radius rule");
+        AmmoEffects.Inherit(customChild,frozen);
+        Near(AmmoEffects.ExplosionModifier(customChild,Quality.StatType.ExplosionDamage),20,"Child still inherits damage with radius disabled");
+        Near(AmmoEffects.ExplosionModifier(customChild,Quality.StatType.ExplosionRadius),0,"New child has no radius bonus by default");
         var beamItem=Item("<Item identifier='qu_beam' category='Material'><TurretAmmo/></Item>");beamItem.Quality=100;
         Check(GradeStore.Rule(beamItem).Ammunition&&GradeStore.Rule(beamItem).Eligible,"TurretAmmo component identifies finished ammunition without tags");
         var beam=new TurretAmmo(beamItem,new ContentXElement(null,XElement.Parse("<TurretAmmo StructureFixAmountMultiplier='2'><HitStatusEffect type='OnUse' target='Limb' interval='0.1'/></TurretAmmo>")));
@@ -232,8 +323,26 @@ public static partial class NativeTests
     }
     static void Skills()
     {
-        var skill=new Skill("mechanical".ToIdentifier(),99);skill.IncreaseSkill(2,false);Near(skill.Level,101,"Actual skill gain crosses 100 without a talent");skill.IncreaseSkill(39,false);Near(skill.Level,140,"Actual skill reaches second crafting threshold");
-        QualityPlugin.Config.EnableSkillUncap=false;skill.IncreaseSkill(1,false);Near(skill.Level,140,"Disabling uncap preserves earned skill and normal gain behavior");QualityPlugin.Config.EnableSkillUncap=true;
+        var skill=new Skill("mechanical".ToIdentifier(),99);
+        skill.IncreaseSkill(2,false);Near(skill.Level,100,"Quality alone leaves ordinary skill gains capped");
+        var veteran=new Skill("mechanical".ToIdentifier(),140);
+        veteran.IncreaseSkill(1,false);Near(veteran.Level,140,"Quality alone leaves a high skill intact");
+        Check(Rules.SkillBonus(veteran.Level)==2,"High skills from saves or other mods still boost crafting");
+#if CLIENT
+        var folder=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"qu-notice-"+Guid.NewGuid().ToString("N"));
+        var marker=System.IO.Path.Combine(folder,"seen");
+        try
+        {
+            Check(SkillNotice.Needed(marker),"First launch without Skills Unbound needs a notice");
+            SkillNotice.Acknowledge(marker);
+            Check(System.IO.File.Exists(marker)&&!SkillNotice.Needed(marker),"Notice dismissal is persisted locally");
+        }
+        finally
+        {
+            System.IO.File.Delete(marker);
+            if(System.IO.Directory.Exists(folder))System.IO.Directory.Delete(folder);
+        }
+#endif
     }
     static void Poisons()
     {
@@ -637,7 +746,9 @@ public static partial class NativeTests
         var rates=entries.Keys.Where(k=>k.EndsWith("PerQuality",StringComparison.Ordinal)).ToArray();
         Check(rates.Length==6&&rates.All(k=>entries[k] is Barotrauma.LuaCs.Data.SettingEntry<string>),
             "All six rates use the LuaCs text editor instead of its single-decimal float widget");
-        var original=new Settings{EnableAdminCommands=true,MaximumQuality=27,ExcludedIdentifiers=new[]{"customingredient"}};
+        var original=System.Text.Json.JsonSerializer.Deserialize<Settings>(
+            "{\"EnableSkillUncap\":true,\"EnableAdminCommands\":true,\"MaximumQuality\":27,\"ExcludedIdentifiers\":[\"customingredient\"]}");
+        Check(!original.EnableExplosionRadiusScaling&&!entries.ContainsKey("EnableSkillUncap"),"Legacy enabled skill setting cannot enable blast growth");
         Settings Read()=>System.Text.Json.JsonSerializer.Deserialize<Settings>(System.IO.File.ReadAllText(path));
         Barotrauma.LuaCs.Data.ISettingBase<T> Entry<T>(string name) where T:IEquatable<T>,IConvertible=>(Barotrauma.LuaCs.Data.ISettingBase<T>)entries[name];
         try
@@ -648,6 +759,10 @@ public static partial class NativeTests
             using(var menu=QualityUnbound.SettingsMenu.Open(name=>entries[name],original,path,_=>{}))
             {
                 Check(Entry<bool>("EnableAdminCommands").Value&&Entry<int>("MaximumQuality").Value==27,"Existing JSON playtest preferences initialize menu without resetting them");
+                var radius=Entry<bool>("EnableExplosionRadiusScaling");
+                Check(!radius.Value&&radius.TrySetValue(true)&&Read().EnableExplosionRadiusScaling&&!original.EnableExplosionRadiusScaling,
+                    "Radius is opt-in and saved for restart");
+                Check(radius.TrySetValue(false)&&!Read().EnableExplosionRadiusScaling,"Radius scaling can be turned off again");
                 var limit=Entry<int>("OutpostStockLimit");
                 Check(limit.Value==100, "Default outpost stock limit");
                 limit.TrySetValue(65);

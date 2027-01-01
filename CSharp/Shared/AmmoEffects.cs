@@ -73,7 +73,7 @@ namespace QualityUnbound
             if(projectileRule.Native.TryGetValue("ExplosionDamage",out float explosive)||rule.Native.TryGetValue("ExplosionDamage",out explosive))
                 shot.ExplosionDamage=Rules.Contribution(explosive,q);
             else shot.BlastFactor=shot.Factor;
-            shot.ExplosionRadius=projectile?.GetQualityModifier(Quality.StatType.ExplosionRadius)??0;
+            if(QualityPlugin.Config.EnableExplosionRadiusScaling)shot.ExplosionRadius=projectile?.GetQualityModifier(Quality.StatType.ExplosionRadius)??0;
             return shot;
         }
         internal static float DamageCoefficient(ItemRule rule)=>rule.Native.TryGetValue("FirepowerMultiplier",out float native)?native:QualityPlugin.Config.NewStatPerQuality;
@@ -89,6 +89,9 @@ namespace QualityUnbound
         internal static float BlastFactor(Entity source)=>QualityPlugin.Enabled&&source is Item item&&launched.TryGetValue(item,out var shot)?shot.BlastFactor:1f;
         internal static float ExplosionModifier(Item item,Quality.StatType stat)
         {
+            // Vanilla asks here for both the explosive and its launcher. A frozen
+            // projectile or an inherited fragment must obey the same server rule.
+            if(stat==Quality.StatType.ExplosionRadius&&QualityPlugin.Enabled&&!QualityPlugin.Config.EnableExplosionRadiusScaling)return 0;
             if(QualityPlugin.Enabled&&launched.TryGetValue(item,out var shot))
             {
                 if(stat==Quality.StatType.ExplosionDamage)return shot.ExplosionDamage;
@@ -165,7 +168,7 @@ namespace QualityUnbound
             var rule=GradeStore.Rule(child);
             if(!rule.Eligible||rule.Medical||!(rule.Components.Contains("Projectile")||rule.Components.Contains("PropelledProjectile")))return;
             var shot=new Shot{Q=parent.Q,Factor=rule.Native.TryGetValue("FirepowerMultiplier",out float firepower)?Rules.Factor(firepower,parent.Q):parent.Factor,Source=parent.Source,
-                ExplosionRadius=rule.Native.TryGetValue("ExplosionRadius",out float radius)?Rules.Contribution(radius,parent.Q):0};
+                ExplosionRadius=QualityPlugin.Config.EnableExplosionRadiusScaling&&rule.Native.TryGetValue("ExplosionRadius",out float radius)?Rules.Contribution(radius,parent.Q):0};
             if(rule.Native.TryGetValue("ExplosionDamage",out float k))shot.ExplosionDamage=Rules.Contribution(k,parent.Q);
             else shot.BlastFactor=shot.Factor;
             pending.Remove(child);pending.Add(child,shot);

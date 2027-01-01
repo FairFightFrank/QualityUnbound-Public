@@ -2,13 +2,21 @@
 
 Quality Unbound is a Barotrauma mod that extends crafting and loot beyond Masterwork. A Q4 item is **Legendary**. A Q5 item is **Legendary +1**. Hover over an item to compare its base and effective stats, then hold Shift for more detail.
 
-**Version 0.2.31 · Multiplayer testing in progress.** This repository contains the C# source, game content definitions, build scripts and automated tests. See [Building and testing](BUILDING.md) for a local build.
+**Version 0.3.0 · Multiplayer testing in progress.** This repository contains the C# source, game content definitions, build scripts and automated tests. See [Building and testing](BUILDING.md) for a local build.
 
 ## Getting started
 
 1. Install [LuaCsForBarotrauma](https://steamcommunity.com/sharedfiles/filedetails/?id=2559634234). Choose either the [Quality Unbound Workshop subscription](https://steamcommunity.com/sharedfiles/filedetails/?id=3858636870) or a local build.
 2. Under **Mods → Installed Mods**, enable LuaCs and one copy of Quality Unbound. Disable Extra Quality & Mob Tiers to avoid overlapping quality systems.
 3. Apply changes, review the game's C# approval prompt and restart. Open **Settings → Mod Gameplay Settings → Quality Unbound** to adjust the rules.
+
+## Changes in 0.3.0
+
+**Blast radius stays at the base range by default**, including on items in existing saves. Damage still scales. In testing, a Legendary +10 frag grenade dealt 1,200 item damage before mitigation with a 750 px radius. Enabling **Increase explosion radius with quality** restored the old 1,800 px radius with the same damage. Apply and restart to change this setting. In multiplayer, the server sets the rule.
+
+**Quality Unbound no longer raises the skill cap.** To keep gaining skills past 100, use [Skills Unbound](https://steamcommunity.com/sharedfiles/filedetails/?id=3864187358) or another compatible progression mod. A one-time main-menu notice explains the change. Quality Unbound still works on its own and uses your full effective skill for crafting.
+
+Existing skill levels are preserved. If you want to keep fractional XP accumulated in 0.2.30 or 0.2.31, enable Skills Unbound before saving the campaign again. Update the host and all players together.
 
 ## Changes in 0.2.31
 
@@ -20,16 +28,12 @@ Quality Unbound is a Barotrauma mod that extends crafting and loot beyond Master
 ## Changes in 0.2.30
 
 - Turrets aim steadily at extremely high Weapons levels. Your crew keeps the full skill level.
-- Small XP gains accumulate across saves. When [Skills Unbound](https://github.com/FairFightFrank/SkillsUnbound-Public) 0.1.3 is active, it handles XP and skill caps.
+- Version 0.2.30 introduced fractional XP tracking. [Skills Unbound](https://github.com/FairFightFrank/SkillsUnbound-Public) now handles these gains and skill caps.
 - Player-owned Home & Harbor outposts put up to 100 physical items per resource group in the room by default. Workstations keep any lower limits. Excess stock stays in reserve. If both mods are active, the lower configured stock limit wins.
-
-**Planned change for 0.3.0**
-
-Quality Unbound still lets you gain skills above 100 in this release. Starting with 0.3.0, use Skills Unbound or another compatible skill mod if you want to continue gaining skills past 100. Crafting will still use your crew's full skill levels. Skills Unbound remains optional.
 
 ## How quality works
 
-Skills can advance past 100. Eligible crafts earn one extra quality level for every 20 points over 100 in the lowest required skill. A recipe that checks only Weapons gains five extra levels at Weapons 200. Talents and rare loot can also raise quality.
+With extra crafting quality enabled, eligible crafts earn one extra quality level for every 20 points over 100 in the lowest required skill. A recipe that checks only Weapons gains five extra levels at Weapons 200. Talents and rare loot can also raise quality.
 
 **Unlimited** is the default. **Capped** limits effective quality to a configurable maximum, initially Q20. The item keeps its stored grade when the cap changes.
 

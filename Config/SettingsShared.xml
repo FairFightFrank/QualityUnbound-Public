@@ -15,7 +15,7 @@
         <Value Value="Both" />
       </Values>
     </Setting>
-    <Setting Name="EnableSkillUncap" Type="bool" Value="true" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
+    <Setting Name="EnableExplosionRadiusScaling" Type="bool" Value="false" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
     <Setting Name="EnableExtendedCrafting" Type="bool" Value="true" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
     <Setting Name="EnableRareLoot" Type="bool" Value="true" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />
     <Setting Name="NewStatPerQuality" Type="string" Value="0.05" ShowInMenus="true" AllowChangesWhileExecuting="true" NetSync="None" />

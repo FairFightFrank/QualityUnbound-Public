@@ -147,8 +147,33 @@ public static partial class TurretTests
                 "Expected the item's endpoint, not a fixed Weapons level");
             skill.Level=3000;
             skill.IncreaseSkill(1,false);
-            Check(skill.Level==3001,"Skill increment must apply once");
+            bool ownsSkills=active.Any(e=>e.Owner.Id==SU);
+            Check(skill.Level==(ownsSkills?3001:3000),"Only Skills Unbound should advance high skills");
             var qu=active.FirstOrDefault(e=>e.Owner.Id==QU).Assembly;
+#if CLIENT
+            if(qu!=null)
+            {
+                var notice=qu.GetType("QualityUnbound.SkillNotice",true);
+                var marker=Path.GetRandomFileName();
+                bool Needed()=>(bool)AccessTools.Method(notice,"Needed").Invoke(null,new object[]{marker});
+                Check(Needed()==!ownsSkills,"Skills Unbound suppresses the split notice in either load order");
+                if(ownsSkills)
+                {
+                    var plugin=active.Single(e=>e.Owner.Id==SU).Instance.GetType();
+                    var settings=plugin.GetField("Local",F).GetValue(null);
+                    var enabled=settings.GetType().GetProperty("EnableSkillUncap");
+                    var limit=settings.GetType().GetProperty("MaximumSkillLevel");
+                    enabled.SetValue(settings,false);
+                    Check(Needed(),"Inactive uncapping leaves the notice available");
+                    enabled.SetValue(settings,true);
+                    limit.SetValue(settings,100);
+                    Check(Needed(),"Skill cap set to 100 leaves the notice available");
+                    limit.SetValue(settings,200);
+                    Check(!Needed(),"Higher configured cap suppresses notice");
+                    limit.SetValue(settings,0);
+                }
+            }
+#endif
             if(qu!=null) Run(qu); // Includes actual projectile damage, burst and cooldown checks.
             Preset("coilgun");
             if(mods.Length==2)

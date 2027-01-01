@@ -211,6 +211,8 @@ public static partial class NativeTests
             var config=AccessTools.Field(plugin,"Config").GetValue(null);
 #if SERVER
             config.GetType().GetProperty("MedicalDurationPerQuality").SetValue(config,.02f);
+#else
+            config.GetType().GetProperty("EnableExplosionRadiusScaling").SetValue(config,true);
 #endif
             var playtests=config.GetType().GetProperty("EnableAdminCommands");
             playtests.SetValue(config,false);
@@ -266,7 +268,7 @@ public static partial class NativeTests
             var unknown=Link.Change(Link.Change(rules,"Kind","error"),"Error","client should never display this");
             Link.Deliver(unknown);Link.Expect("Server rejected sync");
             Check(!Link.Status().Contains("client should never display this"),"Peer text does not reach console output");
-            Link.Deliver(rules);Link.Expect("awaiting server receipt","active=True");
+            Link.Deliver(rules);Link.Expect("awaiting server receipt","active=True","explosion radius scaling=False");
             Link.Write("ack");var receipt=Link.Read("ready");
             Link.Deliver(Link.Change(receipt,"Epoch","stale"));Link.Expect("awaiting server receipt");
             Link.Deliver(receipt);
@@ -295,10 +297,10 @@ public static partial class NativeTests
             Link.Deliver(Link.Read("countdown"));Link.CheckDose(production,buff,"Later update");
             float beforeDisconnect=buff.Duration;
             Check(beforeDisconnect>0 && beforeDisconnect<6,"Received ticking duration "+beforeDisconnect);
-            GameMain.Client=null;Tick();Link.Expect("network=none");
+            GameMain.Client=null;Tick();Link.Expect("network=none","explosion radius scaling=True");
             GameMain.Client=Bare<GameClient>();Tick();Link.Write("reconnect");
             Link.Deliver(Link.Read("reconfig"));Link.Write("reack");Link.Deliver(Link.Read("reready"));
-            Link.Deliver(originalState);Link.Expect("Server confirmed","Items 0/2, characters 0/1");
+            Link.Deliver(originalState);Link.Expect("Server confirmed","Items 0/2, characters 0/1","explosion radius scaling=False");
             Tick();Link.Write("rebind");Link.Deliver(Link.Read("restored"));
             Link.Expect("Items 2/2, characters 1/1");
             Link.CheckKnife(production,knife,"Reconnected");

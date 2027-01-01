@@ -1,6 +1,15 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="English" translatedname="English">
   <qualityunbound.name>Quality Unbound</qualityunbound.name>
+  <qualityunbound.skillsplit.title>Want to keep learning past 100?</qualityunbound.skillsplit.title>
+  <qualityunbound.skillsplit.body>Quality Unbound 0.3.0 leaves skill progression to the game. To keep gaining skills past 100, use Skills Unbound or another mod that raises the skill cap.
+
+With extra crafting quality enabled, every 20 points above 100 in the lowest required skill adds one quality level. Weapons 200 gives +5 on eligible recipes that only require Weapons.
+
+You can still craft, find and upgrade items without a skill mod.</qualityunbound.skillsplit.body>
+  <qualityunbound.skillsplit.view>View Skills Unbound</qualityunbound.skillsplit.view>
+  <qualityunbound.skillsplit.dismiss>Got it</qualityunbound.skillsplit.dismiss>
+  <qualityunbound.skillsplit.offline>Search Workshop for Skills Unbound</qualityunbound.skillsplit.offline>
   <qualityunbound.grade>Quality</qualityunbound.grade>
   <qualityunbound.effectivelimit>Effective quality is limited by the server's capped mode.</qualityunbound.effectivelimit>
   <qualityunbound.multiplayerunverified>Multiplayer requires matching builds on the server and every client. The server supplies gameplay settings.</qualityunbound.multiplayerunverified>
@@ -10,11 +19,11 @@
   <Quality_x0020_Unbound.MaximumQuality.DisplayName>02 · Maximum quality (Capped mode)</Quality_x0020_Unbound.MaximumQuality.DisplayName>
   <Quality_x0020_Unbound.MaximumQuality.Tooltip>Default Q20. Ignored in Unlimited mode. Saved higher grades are retained. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.MaximumQuality.Tooltip>
   <Quality_x0020_Unbound.MaximumQuality.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.MaximumQuality.DisplayCategory>
-  <Quality_x0020_Unbound.EnableSkillUncap.DisplayName>03 · Skill gains above 100</Quality_x0020_Unbound.EnableSkillUncap.DisplayName>
-  <Quality_x0020_Unbound.EnableSkillUncap.Tooltip>Allow skill gains above 100. Apply and restart to use changes. Starting in 0.3.0, use Skills Unbound or another compatible mod to keep gaining skills above 100.</Quality_x0020_Unbound.EnableSkillUncap.Tooltip>
-  <Quality_x0020_Unbound.EnableSkillUncap.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.EnableSkillUncap.DisplayCategory>
+  <Quality_x0020_Unbound.EnableExplosionRadiusScaling.DisplayName>03 · Increase explosion radius with quality</Quality_x0020_Unbound.EnableExplosionRadiusScaling.DisplayName>
+  <Quality_x0020_Unbound.EnableExplosionRadiusScaling.Tooltip>Off by default. Keep the original blast radius for all explosives, including existing items. Enable to let quality enlarge blasts. Damage still scales either way. Restart to apply.</Quality_x0020_Unbound.EnableExplosionRadiusScaling.Tooltip>
+  <Quality_x0020_Unbound.EnableExplosionRadiusScaling.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.EnableExplosionRadiusScaling.DisplayCategory>
   <Quality_x0020_Unbound.EnableExtendedCrafting.DisplayName>04 · Extra crafting quality</Quality_x0020_Unbound.EnableExtendedCrafting.DisplayName>
-  <Quality_x0020_Unbound.EnableExtendedCrafting.Tooltip>Add +1 quality per full 20 relevant skill points over 100, keeping native talents and rolls. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.EnableExtendedCrafting.Tooltip>
+  <Quality_x0020_Unbound.EnableExtendedCrafting.Tooltip>Add +1 quality per full 20 points over 100 in the lowest required skill. Talents and rolls still apply. For skill gains above 100, use Skills Unbound or another skill mod. Restart to apply.</Quality_x0020_Unbound.EnableExtendedCrafting.Tooltip>
   <Quality_x0020_Unbound.EnableExtendedCrafting.DisplayCategory>Quality Unbound · restart after applying</Quality_x0020_Unbound.EnableExtendedCrafting.DisplayCategory>
   <Quality_x0020_Unbound.EnableRareLoot.DisplayName>05 · Rare loot quality rolls</Quality_x0020_Unbound.EnableRareLoot.DisplayName>
   <Quality_x0020_Unbound.EnableRareLoot.Tooltip>Allow rare quality rolls in supported wreck, ruin and hostile-submarine containers. Click Apply, then restart Barotrauma to use changes.</Quality_x0020_Unbound.EnableRareLoot.Tooltip>
